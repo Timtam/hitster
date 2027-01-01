@@ -42,10 +42,10 @@ export default function AddLocalPlayer({
                     <Button
                         type="submit"
                         variant="primary"
-                        disabled={name === ""}
+                        disabled={name.trim() === ""}
                         onClick={async (e) => {
                             e.preventDefault()
-                            await gameService.addPlayer(game.id, name)
+                            await gameService.addPlayer(game.id, name.trim())
                             onHide()
                         }}
                     >
