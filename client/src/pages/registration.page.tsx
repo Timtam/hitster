@@ -1,5 +1,5 @@
 import { Helmet } from "@dr.pogodin/react-helmet"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Button from "react-bootstrap/Button"
 import BsForm from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
@@ -16,6 +16,8 @@ export default function Registration() {
     }
     // the answer of the previous attempt is outdated while a new one is on its way
     const submitting = useNavigation().state !== "idle"
+    // set right away, the state above only follows with the next rendering
+    const submitted = useRef(false)
     const [username, setUsername] = useState(user?.name ?? "")
     const [password, setPassword] = useState("")
     const [passwordRepetition, setPasswordRepetition] = useState("")
@@ -23,6 +25,11 @@ export default function Registration() {
     const [altchaVerified, setAltchaVerified] = useState(false)
     // unknown until the server answered
     const [available, setAvailable] = useState<boolean | null>(null)
+
+    // a finished attempt allows the next one
+    useEffect(() => {
+        if (!submitting) submitted.current = false
+    }, [response, submitting])
 
     // without a key for the captcha, the server refuses every registration
     useEffect(() => {
@@ -84,7 +91,9 @@ export default function Registration() {
                     <Form
                         method="post"
                         onSubmit={(e) => {
-                            if (submitting) e.preventDefault()
+                            if (submitting || submitted.current)
+                                e.preventDefault()
+                            else submitted.current = true
                         }}
                     >
                         <BsForm.Group controlId="basicFormUsername">

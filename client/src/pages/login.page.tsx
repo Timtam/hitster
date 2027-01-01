@@ -1,5 +1,5 @@
 import { Helmet } from "@dr.pogodin/react-helmet"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Button from "react-bootstrap/Button"
 import BsForm from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
@@ -14,9 +14,16 @@ export default function Login() {
     }
     // the answer of the previous attempt is outdated while a new one is on its way
     const submitting = useNavigation().state !== "idle"
+    // set right away, the state above only follows with the next rendering
+    const submitted = useRef(false)
     const [username, setUsername] = useState("")
     const [password, setPassword] = useState("")
     const { t } = useTranslation()
+
+    // a finished attempt allows the next one
+    useEffect(() => {
+        if (!submitting) submitted.current = false
+    }, [response, submitting])
 
     return (
         <>
@@ -33,7 +40,8 @@ export default function Login() {
             <Form
                 method="post"
                 onSubmit={(e) => {
-                    if (submitting) e.preventDefault()
+                    if (submitting || submitted.current) e.preventDefault()
+                    else submitted.current = true
                 }}
             >
                 <BsForm.Group controlId="basicFormUsername">
