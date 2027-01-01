@@ -181,7 +181,8 @@ export default class GameService {
 
     async addPlayer(game_id: string, player_name: string) {
         const res = await fetchAuth(
-            `/api/games/${game_id}/join/${player_name}`,
+            // the server reads the rest of the path as the name, so slashes stay as they are
+            `/api/games/${game_id}/join/${player_name.split("/").map(encodeURIComponent).join("/")}`,
             {
                 method: "PATCH",
                 credentials: "include",
