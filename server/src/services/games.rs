@@ -9,6 +9,7 @@ use crate::{
 use hitster_core::{Hit, User};
 use itertools::sorted;
 use rand::{
+    RngExt,
     distr::{Alphanumeric, SampleString},
     prelude::SliceRandom,
     rng,
@@ -82,6 +83,32 @@ impl GameService {
     fn enqueue_availability_check(&self, hit: Option<Hit>) {
         if let Some(hit) = hit {
             self.hit_service.lock().queue_availability_check(hit);
+        }
+    }
+
+    /// Bring the hit that is now on top of the stack into play. If the stack ran empty, it
+    /// gets refilled with the already played hits that no player owns.
+    fn reveal_next_hit(&self, game: &mut Game) {
+        if game.hits_remaining.is_empty() {
+            let mut rng = rng();
+            game.hits_remaining = game
+                .remembered_hits
+                .iter()
+                .filter(|h| !game.players.iter().any(|p| p.hits.contains(h)))
+                .cloned()
+                .collect::<VecDeque<_>>();
+            game.hits_remaining.make_contiguous().shuffle(&mut rng);
+            game.remembered_hits = game
+                .players
+                .iter()
+                .flat_map(|p| &p.hits)
+                .cloned()
+                .collect::<Vec<_>>();
+        }
+
+        self.enqueue_availability_check(game.hits_remaining.front().cloned());
+        if let Some(hit) = game.hits_remaining.front() {
+            self.stats.record_hit_reveal(hit.id);
         }
     }
 
@@ -348,6 +375,8 @@ impl GameService {
                 } else if game.players.len() == 1 && game.state != GameState::Open {
                     drop(data);
                     let _ = self.stop(game_id, None);
+                } else if game.state != GameState::Open {
+                    self.reveal_next_hit(game);
                 }
 
                 Ok(plr)
@@ -388,22 +417,31 @@ impl GameService {
                 })
             } else {
                 let mut rng = rng();
-                let remembered_hits = game
+                let mut remembered_hits = game
                     .remembered_hits
                     .iter()
                     .filter(|h| h.packs.iter().any(|p| game.packs.contains(p)))
                     .cloned()
                     .collect::<Vec<_>>();
-                let remembered_hits_count = remembered_hits.len();
 
-                let hits: Vec<Hit> = self
+                let mut hits: Vec<Hit> = self
                     .hit_service
                     .lock()
                     .get_hits_for_packs(&game.packs)
                     .into_iter()
-                    .filter(|h| h.downloaded && !remembered_hits.contains(h))
+                    .filter(|h| h.downloaded)
                     .cloned()
                     .collect();
+
+                // Hits stay remembered across all games of a lobby. Once there are too few new
+                // ones to deal a start hit to everyone and still have one to play, use all of
+                // them again.
+                let new_hits_count = hits.iter().filter(|h| !remembered_hits.contains(h)).count();
+                if new_hits_count <= game.players.len() {
+                    remembered_hits.clear();
+                }
+                hits.retain(|h| !remembered_hits.contains(h));
+                let remembered_hits_count = remembered_hits.len();
 
                 if hits.len() + remembered_hits_count
                     < (game.players.len() * game.goal as usize * 2)
@@ -417,6 +455,12 @@ impl GameService {
                         ),
                     });
                 }
+
+                // Start hits are dealt, but never played, so their stats don't change.
+                // Draw them at random before ordering the stack, otherwise the selection
+                // would put the very same hits on top again in the next game.
+                hits.shuffle(&mut rng);
+                let mut start_hits = hits.split_off(hits.len() - game.players.len());
 
                 game.hits_remaining =
                     order_hits_for_selection(hits, game.hit_selection, &hit_stats, &mut rng);
@@ -438,17 +482,14 @@ impl GameService {
                         PlayerState::Waiting
                     };
 
-                    let hit = game.hits_remaining.pop_front().unwrap();
+                    let hit = start_hits.pop().unwrap();
                     player.hits.push(hit.clone());
                     game.remembered_hits.push(hit);
                     player.tokens = game.start_tokens;
                     player.slots = self.get_slots(&player.hits);
                 }
 
-                self.enqueue_availability_check(game.hits_remaining.front().cloned());
-                if let Some(hit) = game.hits_remaining.front() {
-                    self.stats.record_hit_reveal(hit.id);
-                }
+                self.reveal_next_hit(game);
 
                 for p in game.players.iter() {
                     self.stats
@@ -886,27 +927,7 @@ impl GameService {
                 p.state = PlayerState::Guessing;
             }
 
-            if game.hits_remaining.is_empty() {
-                let mut rng = rng();
-                game.hits_remaining = game
-                    .remembered_hits
-                    .iter()
-                    .filter(|h| !game.players.iter().any(|p| p.hits.contains(h)))
-                    .cloned()
-                    .collect::<VecDeque<_>>();
-                game.hits_remaining.make_contiguous().shuffle(&mut rng);
-                game.remembered_hits = game
-                    .players
-                    .iter()
-                    .flat_map(|p| &p.hits)
-                    .cloned()
-                    .collect::<Vec<_>>();
-            }
-
-            self.enqueue_availability_check(game.hits_remaining.front().cloned());
-            if let Some(hit) = game.hits_remaining.front() {
-                self.stats.record_hit_reveal(hit.id);
-            }
+            self.reveal_next_hit(game);
 
             Ok(game.clone())
         } else {
@@ -972,27 +993,7 @@ impl GameService {
 
             game.remembered_hits.push(hit.clone());
 
-            if game.hits_remaining.is_empty() {
-                let mut rng = rng();
-                game.hits_remaining = game
-                    .remembered_hits
-                    .iter()
-                    .filter(|h| !game.players.iter().any(|p| p.hits.contains(h)))
-                    .cloned()
-                    .collect::<VecDeque<_>>();
-                game.hits_remaining.make_contiguous().shuffle(&mut rng);
-                game.remembered_hits = game
-                    .players
-                    .iter()
-                    .flat_map(|p| &p.hits)
-                    .cloned()
-                    .collect::<Vec<_>>();
-            }
-
-            self.enqueue_availability_check(game.hits_remaining.front().cloned());
-            if let Some(next) = game.hits_remaining.front() {
-                self.stats.record_hit_reveal(next.id);
-            }
+            self.reveal_next_hit(game);
 
             self.stats.record_hit_skip(hit.id);
 
@@ -1070,7 +1071,10 @@ impl GameService {
                 game.hits_remaining.push_front(current_hit);
             }
 
-            let hit = game.hits_remaining.remove(1).unwrap();
+            // Claimed hits aren't played and thus not counted either, so draw them at random
+            // instead of always taking the hit the selection put on top.
+            let idx = rng().random_range(1..game.hits_remaining.len());
+            let hit = game.hits_remaining.remove(idx).unwrap();
 
             let player = game.players.get_mut(pos).unwrap();
             player.hits.push(hit.clone());

@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   retry sporadic yt-dlp failures (bot detection / rate limiting) for both downloads and availability checks, rotating the player client and pausing between up to 4 attempts, so transient blocks no longer cause spurious download issues or wrong availability results; genuinely unavailable videos still resolve immediately
 -   fixed end-of-game scoreboard showing 0 hits/tokens for some players when their state was reset before the snapshot could be taken
 -   the bundled YouTube PO token provider kept crashing with "address already in use" when several Hitster containers shared one network namespace (e.g. behind the same VPN container), leaving yt-dlp to use another instance's provider; its port can now be set per container via the new POT_PROVIDER_PORT environment variable
+-   fixed games with small packs: starting another game in the same lobby failed with a server error once fewer new hits than players were left, and a player leaving while the last hit of the stack was playing left the game without a hit to play; already played hits are now reused in both cases
 
 ## [2025.12.16-1] - 2025-12-16
 
