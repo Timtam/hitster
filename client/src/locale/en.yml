@@ -1,7 +1,7 @@
 Local: local
 Private: private
 Public: public
-action: Aktion
+action: Action
 addPlayer: Add local player
 addPlayerNotLocalGame: You can only add local players in a local game
 addPlayerNotWaiting: You can only add local players while the game is stopped
@@ -270,7 +270,7 @@ reportIssue: Report issue
 running: Running
 save: Save
 search: Search
-section: Abschnitt
+section: Section
 select: Select
 selectAll: Select all
 selectNextSlot: Select next slot
