@@ -15,3 +15,16 @@ export function getErrorMessage(error: unknown): string {
 
     return "Unknown error"
 }
+
+/** the message of an API response, or the fallback if the response isn't what the server sends, e.g. when a proxy answers */
+export function getResponseMessage(body: string, fallback: string): string {
+    try {
+        const message: unknown = JSON.parse(body)?.message
+
+        if (typeof message === "string" && message !== "") return message
+    } catch {
+        // not JSON
+    }
+
+    return fallback
+}

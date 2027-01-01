@@ -280,6 +280,7 @@ selectNoSlotShortcut: Alt+Shift+Backspace
 selectPreviousSlot: Select previous slot
 selectPreviousSlotShortcut: Alt+Shift+Up arrow
 selectSlotFirst: Select a slot first
+serverError: The server sent an unexpected answer. Please try again later.
 settings: Settings
 sfxVolume: SFX Volume
 showResults: Show result {{start}} to {{end}} out of {{total}}

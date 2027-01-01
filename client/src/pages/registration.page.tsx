@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { Form, useActionData } from "react-router"
 import { useContext } from "../context"
 import Error from "../error"
+import { getResponseMessage } from "../utils"
 
 export default function Registration() {
     const { user } = useContext()
@@ -51,7 +52,10 @@ export default function Registration() {
                     <Error
                         text={
                             response?.success === false
-                                ? JSON.parse(response.message).message
+                                ? getResponseMessage(
+                                      response.message,
+                                      t("serverError"),
+                                  )
                                 : undefined
                         }
                     />

@@ -5,6 +5,7 @@ import BsForm from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
 import { Form, useActionData } from "react-router"
 import Error from "../error"
+import { getResponseMessage } from "../utils"
 
 export default function Login() {
     const response = useActionData() as {
@@ -23,7 +24,7 @@ export default function Login() {
             <Error
                 text={
                     response?.success === false
-                        ? JSON.parse(response.message).message
+                        ? getResponseMessage(response.message, t("serverError"))
                         : undefined
                 }
             />

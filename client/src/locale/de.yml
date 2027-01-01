@@ -284,6 +284,7 @@ selectNoSlotShortcut: Alt+Umschalt+Rücktaste
 selectPreviousSlot: Vorherigen Slot auswählen
 selectPreviousSlotShortcut: Alt+Umschalt+Pfeil nach oben
 selectSlotFirst: Wähle erst eine Möglichkeit
+serverError: Der Server hat unerwartet geantwortet. Bitte versuche es später erneut.
 settings: Einstellungen
 sfxVolume: Lautstärke der Sound Effekte
 showResults: Zeige Ergebnis {{start}} bis {{end}} von {{total}}
