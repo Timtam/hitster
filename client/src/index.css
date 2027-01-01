@@ -81,3 +81,17 @@ html:has([data-bs-theme="dark"]),
 body:has([data-bs-theme="dark"]) {
     background-color: var(--bs-body-bg);
 }
+
+/* Bootstrap hides the checkboxes of toggle buttons with position: absolute. In a vertical group
+   that puts all of them into the middle of the list, and focusing one makes the browser scroll
+   there. Keep every checkbox right in front of its label instead. It keeps a size, so that
+   assistive technologies still find it. */
+.btn-group-vertical > .btn-check {
+    position: static;
+    width: 1px;
+    height: 1px;
+    margin: 0 0 -1px;
+    opacity: 0;
+    appearance: none;
+    scroll-margin: 4rem 0;
+}
