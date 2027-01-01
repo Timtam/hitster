@@ -193,6 +193,9 @@ services:
       - ROCKET_SECRET_KEY=generate_me_a_secret_key
       - ROCKET_ADDRESS=0.0.0.0
       - ALTCHA_KEY=GENERATE_ME_ANOTHER_SECRET_KEY
+      ### Clients reach the port below directly, so the server must not believe the X-Real-IP header they send.
+      ### Remove this line if the server runs behind a reverse proxy that sets that header, e.g. Traefik.
+      - ROCKET_IP_HEADER=false
     ports:
       - "8000:8000"
 ```
