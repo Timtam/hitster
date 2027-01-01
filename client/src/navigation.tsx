@@ -1,12 +1,6 @@
 import EventManager from "@lomray/event-manager"
 import { useLocalStorage } from "@uidotdev/usehooks"
-import {
-    type MouseEvent,
-    useCallback,
-    useEffect,
-    useRef,
-    useState,
-} from "react"
+import { type MouseEvent, useEffect, useRef, useState } from "react"
 import Container from "react-bootstrap/Container"
 import Nav from "react-bootstrap/Nav"
 import NavDropdown from "react-bootstrap/NavDropdown"
@@ -48,12 +42,21 @@ export default function Navigation({
         useState<HTMLAnchorElement | null>(null)
     const popoverRef = useRef<HTMLDivElement | null>(null)
 
-    const handleResize = useCallback(() => {
-        onResize(navRef.current!.offsetHeight)
+    // Report the height of the bar right away and whenever it changes, no matter whether the
+    // window got resized or the content of the bar changed.
+    useEffect(() => {
+        const nav = navRef.current
+
+        if (nav === null) return
+
+        const observer = new ResizeObserver(() => onResize(nav.offsetHeight))
+
+        observer.observe(nav)
+
+        return () => observer.disconnect()
     }, [navRef, onResize])
 
     useEffect(() => {
-        window.addEventListener("resize", handleResize)
         const unsubscribeHitsStatus = EventManager.subscribe(
             Events.hitsProgressUpdate,
             (e: HitsProgressUpdateData) => {
@@ -61,10 +64,9 @@ export default function Navigation({
             },
         )
         return () => {
-            window.removeEventListener("resize", handleResize)
             unsubscribeHitsStatus()
         }
-    }, [handleResize])
+    }, [])
 
     return (
         <>
