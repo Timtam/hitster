@@ -438,7 +438,7 @@ pub async fn get_player_stats(
 ///     <tr>
 ///       <td>update</td>
 ///       <td>settings</td>
-///       <td>GameSettingsPayload with the updated game settings</td>
+///       <td>GameSettingsPayload with all game settings as they are in effect after the update</td>
 ///     </tr>
 ///   </tbody>
 /// </table>
@@ -705,11 +705,13 @@ pub fn update_game(
 ) -> Result<Json<MessageResponse>, UpdateGameError> {
     serv.game_service()
         .update(game_id, &user.0, &settings)
-        .map(|_| {
+        .map(|game| {
+            // send what is in effect now, not what was requested: an empty list of packs selects
+            // all of them, and values get limited
             let _ = queue.send(GameEvent {
                 game_id: game_id.into(),
                 event: "update".into(),
-                settings: Some(settings.into()),
+                settings: Some((&game).into()),
                 ..Default::default()
             });
 

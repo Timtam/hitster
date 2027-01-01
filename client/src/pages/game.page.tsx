@@ -287,6 +287,8 @@ export default function Game() {
                     g.start_tokens = ge.settings.start_tokens ?? g.start_tokens
                     g.goal = ge.settings.goal ?? g.goal
                     g.packs = ge.settings.packs ?? g.packs
+                    g.hit_selection =
+                        ge.settings.hit_selection ?? g.hit_selection
                 }
             })
         })

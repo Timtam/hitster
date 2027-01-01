@@ -1,6 +1,5 @@
 use crate::hits::HitPayload;
 use hitster_core::{Hit, User};
-use rocket::serde::json::Json;
 use rocket_okapi::okapi::{schemars, schemars::JsonSchema};
 use serde::{Deserialize, Serialize};
 use std::{collections::VecDeque, convert::From, default::Default};
@@ -63,14 +62,15 @@ pub struct CreateGamePayload {
     pub mode: Option<GameMode>,
 }
 
-impl From<Json<GameSettingsPayload>> for GameSettingsPayload {
-    fn from(src: Json<GameSettingsPayload>) -> Self {
+/// all settings as they are in effect for a game, which might differ from what was requested
+impl From<&Game> for GameSettingsPayload {
+    fn from(game: &Game) -> Self {
         Self {
-            goal: src.goal,
-            hit_duration: src.hit_duration,
-            start_tokens: src.start_tokens,
-            packs: src.packs.clone(),
-            hit_selection: src.hit_selection,
+            goal: Some(game.goal),
+            hit_duration: Some(game.hit_duration),
+            start_tokens: Some(game.start_tokens),
+            packs: Some(game.packs.clone()),
+            hit_selection: Some(game.hit_selection),
         }
     }
 }
