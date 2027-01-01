@@ -91,9 +91,13 @@ game: Game
 gameActions: "Game actions:"
 gameAlreadyRunning: The game is already running
 gameEnded: The game ended!
+gameGone: "The game doesn't exist anymore."
 gameId: Game ID
 gameLobby: Game Lobby
 gameNotStarted: The game hasn't started yet.
+gameResyncedOpen: "The game was brought up to date. It isn't running right now."
+gameResyncedTurn: "The game was brought up to date. It's {{player}}'s turn."
+gameResyncedYourTurn: "The game was brought up to date. It's your turn."
 gameSettings: Game settings
 gameSettingsHitDuration: How many seconds of a hit will every player hear when guessing?
 gameSettingsHitGoal: How many hits do the players need to guess correctly in order to win?

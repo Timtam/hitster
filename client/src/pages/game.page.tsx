@@ -7,7 +7,7 @@ import {
 } from "@rwh/keystrokes"
 import deepcopy from "deep-copy"
 import { detect } from "detect-browser"
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import Button from "react-bootstrap/Button"
 import ButtonGroup from "react-bootstrap/ButtonGroup"
 import Dropdown from "react-bootstrap/Dropdown"
@@ -36,6 +36,7 @@ import {
     HitRevealedData,
     JoinedGameData,
     LeftGameData,
+    NotificationData,
     ScoredData,
     SkippedHitData,
     TokenReceivedData,
@@ -138,8 +139,95 @@ export default function Game() {
         )
     }, [game.players, user])
 
+    // the latest values for everything below that only gets set up once
+    const latest = useRef({ game, user })
+
+    useEffect(() => {
+        latest.current = { game, user }
+    }, [game, user])
+
     useEffect(() => {
         const eventSource = new EventSource(`/api/games/${game.id}/events`)
+        let connected = false
+
+        // everything that decides which hit is playing right now
+        const roundOf = (g: GameEntity) =>
+            JSON.stringify([
+                g.state === GameState.Open,
+                g.players.map((p) => [
+                    p.id,
+                    p.turn_player,
+                    p.tokens,
+                    p.hits.length,
+                ]),
+            ])
+
+        // everything a player would have been told about in the meantime
+        const progressOf = (g: GameEntity) =>
+            JSON.stringify([
+                g.state,
+                g.hit?.id ?? null,
+                g.players.map((p) => [p.id, p.state, p.guess?.id ?? null]),
+                roundOf(g),
+            ])
+
+        // Devices suspend pages when the screen turns off or the connection drops, events
+        // that were sent in the meantime are lost. Fetch the game again to catch up.
+        const resync = async () => {
+            // null if the server cannot be reached right now
+            const current = await gameService.get(game.id).catch(() => null)
+
+            if (current === null) return
+            if (current === undefined) {
+                // local games are also hidden while the session needs to be refreshed
+                if (game.mode !== GameMode.Local) {
+                    EventManager.publish(Events.notification, {
+                        text: t("gameGone"),
+                    } satisfies NotificationData)
+                    navigate("/")
+                }
+                return
+            }
+
+            const previous = latest.current.game
+
+            if (progressOf(previous) === progressOf(current)) return
+
+            setGame(current)
+
+            if (roundOf(previous) !== roundOf(current))
+                setHitSrc(
+                    current.state === GameState.Open
+                        ? ""
+                        : `/api/games/${game.id}/hit?key=${Math.random()}`,
+                )
+
+            const turnPlayer = current.players.find((p) => p.turn_player)
+
+            EventManager.publish(Events.notification, {
+                text:
+                    current.state === GameState.Open || turnPlayer === undefined
+                        ? t("gameResyncedOpen")
+                        : current.mode !== GameMode.Local &&
+                            turnPlayer.id === latest.current.user?.id
+                          ? t("gameResyncedYourTurn")
+                          : t("gameResyncedTurn", {
+                                player: turnPlayer.name,
+                            }),
+            } satisfies NotificationData)
+        }
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") resync()
+        }
+
+        document.addEventListener("visibilitychange", handleVisibilityChange)
+
+        // the first connection doesn't need to catch up, all later ones are reconnects
+        eventSource.addEventListener("open", () => {
+            if (connected) resync()
+            connected = true
+        })
 
         eventSource.addEventListener("change_state", (e) => {
             const ge = GameEvent.parse(JSON.parse(e.data))
@@ -307,6 +395,10 @@ export default function Game() {
             setHitSrc(`/api/games/${game.id}/hit?key=${Math.random()}`)
 
         return () => {
+            document.removeEventListener(
+                "visibilitychange",
+                handleVisibilityChange,
+            )
             eventSource.close()
             unsubscribeGameEnded()
         }

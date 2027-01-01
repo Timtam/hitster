@@ -91,9 +91,13 @@ game: Spiel
 gameActions: "Spielaktionen:"
 gameAlreadyRunning: Das Spiel läuft bereits
 gameEnded: Das Spiel ist vorbei!
+gameGone: "Das Spiel existiert nicht mehr."
 gameId: Spiel ID
 gameLobby: Spielelobby
 gameNotStarted: Das Spiel hat noch nicht begonnen.
+gameResyncedOpen: "Der Spielstand wurde aktualisiert. Das Spiel läuft gerade nicht."
+gameResyncedTurn: "Der Spielstand wurde aktualisiert. {{player}} ist am Zug."
+gameResyncedYourTurn: "Der Spielstand wurde aktualisiert. Du bist am Zug."
 gameSettings: Spieleinstellungen
 gameSettingsHitDuration: Wie viele Sekunden eines Hits werden zu jeder Spielrunde abgespielt?
 gameSettingsHitGoal: Wie viele Hits muss ein Spieler erraten, um das Spiel zu gewinnen?
