@@ -1,5 +1,6 @@
 use crate::{
     GlobalEvent,
+    audio::{AudioFile, ByteRange},
     games::{
         ConfirmationPayload, CreateGamePayload, GameEvent, GameMode, GamePayload,
         GameSettingsPayload, GameState, SlotPayload,
@@ -14,7 +15,6 @@ use crate::{
 };
 use rocket::{
     Shutdown, State,
-    fs::NamedFile,
     futures::stream::Stream,
     response::{
         status::Created,
@@ -475,21 +475,23 @@ pub async fn events(
 /// The audio files are trimmed (see FullHitPayload.playback_offset) and come in MP3 format.
 /// If no hit_id is specified, the last revealed hit will be fetched.
 /// You can provide any hit_id of a hit that is currently in a player's possession to fetch that one instead.
+/// Range requests are supported, a single response contains 1 MiB at most.
 
 #[openapi(tag = "Games")]
 #[get("/games/<game_id>/hit/<hit_id..>")]
 pub async fn hit(
     game_id: &str,
     hit_id: PathBuf,
+    range: ByteRange,
     serv: &State<ServiceStore>,
-) -> Result<NamedFile, HitError> {
+) -> Result<AudioFile, HitError> {
     let hit = serv.game_service().get_hit(
         game_id,
         hit_id.to_str().and_then(|h| Uuid::parse_str(h).ok()),
     );
 
     if let Ok(hit) = hit {
-        return NamedFile::open(&hit.file()).await.or(Err(HitError {
+        return AudioFile::open(&hit.file(), range).await.or(Err(HitError {
             message: "hit file couldn't be found".into(),
             http_status_code: 404,
         }));

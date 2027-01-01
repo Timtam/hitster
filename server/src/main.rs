@@ -1,3 +1,4 @@
+mod audio;
 mod games;
 mod hits;
 mod merge_db;

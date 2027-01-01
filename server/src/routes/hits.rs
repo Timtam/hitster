@@ -1,5 +1,6 @@
 use crate::{
     GlobalEvent, HitsterConfig,
+    audio::{AudioFile, ByteRange},
     games::PackPayload,
     hits::{
         CreatePackPayload, ExportHitsQuery, FullHitPayload, HitPartsQuery, HitPayload,
@@ -15,7 +16,7 @@ use crate::{
     users::UserAuthenticator,
 };
 use hitster_core::{Hit, HitId, HitIssue, HitIssueType, HitsterData, Pack, Permissions};
-use rocket::{State, fs::NamedFile, serde::json::Json, tokio::sync::broadcast::Sender};
+use rocket::{State, serde::json::Json, tokio::sync::broadcast::Sender};
 use rocket_db_pools::{
     Connection,
     sqlx::{self, FromRow},
@@ -246,13 +247,15 @@ FROM hit_issues WHERE hit_id = ? ORDER BY created_at ASC"#,
 ///
 /// Streams the currently downloaded audio file for the given hit, independent of
 /// any game. Returns 404 if the hit doesn't exist or hasn't been downloaded yet.
+/// Range requests are supported, a single response contains 1 MiB at most.
 
 #[openapi(tag = "Hits")]
 #[get("/hits/<hit_id>/audio")]
 pub async fn get_hit_audio(
     hit_id: &str,
+    range: ByteRange,
     svc: &State<ServiceStore>,
-) -> Result<NamedFile, GetHitError> {
+) -> Result<AudioFile, GetHitError> {
     let hs = svc.hit_service();
     let hit = {
         let hsl = hs.lock();
@@ -265,10 +268,12 @@ pub async fn get_hit_audio(
         http_status_code: 404,
     })?;
 
-    NamedFile::open(&hit.file()).await.map_err(|_| GetHitError {
-        message: "hit file couldn't be found".into(),
-        http_status_code: 404,
-    })
+    AudioFile::open(&hit.file(), range)
+        .await
+        .map_err(|_| GetHitError {
+            message: "hit file couldn't be found".into(),
+            http_status_code: 404,
+        })
 }
 
 /// # Get statistics for a hit
