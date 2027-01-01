@@ -1140,8 +1140,9 @@ impl GameService {
             };
 
             game.start_tokens = settings.start_tokens.unwrap_or(game.start_tokens);
-            game.goal = settings.goal.unwrap_or(game.goal);
-            game.hit_duration = settings.hit_duration.unwrap_or(game.hit_duration);
+            // a goal or a duration of 0 would make the game unplayable
+            game.goal = settings.goal.unwrap_or(game.goal).max(1);
+            game.hit_duration = settings.hit_duration.unwrap_or(game.hit_duration).max(1);
             game.hit_selection = settings.hit_selection.unwrap_or(game.hit_selection);
 
             Ok(game.clone())
