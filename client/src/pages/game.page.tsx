@@ -170,10 +170,12 @@ export default function Game() {
                                 (p) => p.id === ge.winner?.id,
                             ) as number
                         ] = ge.winner
-                    EventManager.publish(Events.gameEnded, {
-                        game: deepcopy(g),
-                        winner: ge.winner ?? null,
-                    } satisfies GameEndedData)
+                    // the server also sends this event when somebody leaves a game that isn't running
+                    if (g.state !== GameState.Open)
+                        EventManager.publish(Events.gameEnded, {
+                            game: deepcopy(g),
+                            winner: ge.winner ?? null,
+                        } satisfies GameEndedData)
                 } else if (ge.state === GameState.Guessing) {
                     if (g.state === GameState.Open) {
                         EventManager.publish(Events.gameStarted, {
