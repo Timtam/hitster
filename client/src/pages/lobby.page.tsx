@@ -127,7 +127,8 @@ export default function Lobby() {
             Events.gameRemoved,
             (e: GameRemovedData) => {
                 const idx = games!.findIndex((g) => g.id === e.game)
-                setGames(games!.filter((_, i) => i === idx))
+                if (idx === -1) return
+                setGames(games!.filter((_, i) => i !== idx))
                 events.current[idx].close()
                 events.current.splice(idx, 1)
             },
