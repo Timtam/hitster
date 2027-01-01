@@ -165,6 +165,8 @@ localGame: Local game
 localGameShortcut: Alt+Shift+L
 loggedInAs: Logged in as {{username}}
 login: Login
+loginBlocked_one: Too many failed logins. Please try again in one minute.
+loginBlocked_other: Too many failed logins. Please try again in {{count}} minutes.
 logout: Logout
 logoutFailed: Logging out failed, you are still logged in. Please try again.
 mainMenu: Main menu

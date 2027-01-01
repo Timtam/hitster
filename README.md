@@ -332,6 +332,8 @@ The following environment variables are available. Required variables are set to
 
 In addition to those custom environment variables, the server can be further tweaked by populating Rocket-specific environment variables. Some important variables would be ROCKET_ADDRESS to specify the address to bind to the server, as well as ROCKET_PORT to change the port the server is listening on. For a permanently deployed service, we recommend setting the ROCKET_SECRET_KEY environment variable to a randomly generated key, which will allow users to stay logged in even if the server restarts. Please see the [list of rocket environment variables](https://rocket.rs/guide/v0.5/configuration/) on the rocket website.
 
+Failed logins are limited per account and address of the caller. Behind a reverse proxy, the server only gets to see the address of the proxy, so the proxy needs to pass on the address of the client in the X-Real-IP header. Traefik does that by default, nginx needs `proxy_set_header X-Real-IP $remote_addr;`. Set ROCKET_IP_HEADER to read the address from a different header. If clients reach the server directly, without a reverse proxy, set ROCKET_IP_HEADER=false instead. Anybody is able to send that header, and the server would believe whatever address it contains. Whenever the server cannot tell who is calling, e.g. because it only gets to see an address from a private network, logins aren't limited per address and a warning shows up in the log once.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- API -->

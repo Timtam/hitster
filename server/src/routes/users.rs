@@ -1,5 +1,6 @@
 use crate::{
     HitsterConfig,
+    login_limiter::{Attempt, ClientAddress, LoginLimiter},
     responses::{
         GetUserError, MessageResponse, RegisterUserError, UserLoginError, UserLogoutError,
         UserStatsResponse, UsersResponse,
@@ -409,6 +410,8 @@ pub async fn get_stats(
 /// * a private one that contains the token used to authenticate against the server
 ///
 /// * a public one that contains user id, validity information and the user's permissions
+///
+/// After 10 failed logins for an account within 15 minutes, the address they came from has to wait.
 
 #[openapi(tag = "Users")]
 #[post("/users/login", format = "json", data = "<credentials>")]
@@ -418,7 +421,19 @@ pub async fn login(
     mut db: Connection<HitsterConfig>,
     cookies: &CookieJar<'_>,
     serv: &State<ServiceStore>,
+    limiter: &State<LoginLimiter>,
+    address: ClientAddress,
 ) -> Result<Json<UserPayload>, UserLoginError> {
+    // before looking at the account, so the answer doesn't tell whether it exists
+    if let Attempt::Blocked(wait) = limiter.try_attempt(address.0, &credentials.username) {
+        return Err(UserLoginError {
+            message: "too many failed logins, please try again later".into(),
+            // rounded up, the attempt right after would still be too early otherwise
+            retry_after: Some((wait.as_secs() + u64::from(wait.subsec_nanos() > 0)).max(1)),
+            http_status_code: 429,
+        });
+    }
+
     let u = serv
         .user_service()
         .lock()
@@ -426,6 +441,8 @@ pub async fn login(
 
     if let Some(mut u) = u {
         if password_matches(&u, &credentials.password) {
+            limiter.succeeded(address.0, &credentials.username);
+
             // every login is a session of its own
             let t = new_token(Uuid::new_v4());
 
@@ -455,6 +472,7 @@ pub async fn login(
         } else {
             return Err(UserLoginError {
                 message: "incorrect user credentials".into(),
+                retry_after: None,
                 http_status_code: 401,
             });
         }
@@ -469,6 +487,8 @@ pub async fn login(
         .unwrap()
     {
         if password_matches(&u, &credentials.password) {
+            limiter.succeeded(address.0, &credentials.username);
+
             // every login is a session of its own
             let t = new_token(Uuid::new_v4());
 
@@ -494,6 +514,7 @@ pub async fn login(
         } else {
             return Err(UserLoginError {
                 message: "incorrect user credentials".into(),
+                retry_after: None,
                 http_status_code: 401,
             });
         }
@@ -501,6 +522,7 @@ pub async fn login(
 
     Err(UserLoginError {
         message: "incorrect user credentials".into(),
+        retry_after: None,
         http_status_code: 401,
     })
 }

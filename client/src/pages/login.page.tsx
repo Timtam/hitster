@@ -7,6 +7,19 @@ import { Form, useActionData, useNavigation } from "react-router"
 import Error from "../error"
 import { getResponseMessage } from "../utils"
 
+/** the number of seconds the server asks to wait after too many failed logins */
+function getRetryAfter(body: string): number | null {
+    try {
+        const seconds: unknown = JSON.parse(body)?.retry_after
+
+        if (typeof seconds === "number" && seconds > 0) return seconds
+    } catch {
+        // not JSON
+    }
+
+    return null
+}
+
 export default function Login() {
     const response = useActionData() as {
         success: boolean
@@ -19,6 +32,8 @@ export default function Login() {
     const [username, setUsername] = useState("")
     const [password, setPassword] = useState("")
     const { t } = useTranslation()
+    const failed = response?.success === false && !submitting
+    const retryAfter = failed ? getRetryAfter(response.message) : null
 
     // a finished attempt allows the next one
     useEffect(() => {
@@ -32,9 +47,16 @@ export default function Login() {
             </Helmet>
             <Error
                 text={
-                    response?.success === false && !submitting
-                        ? getResponseMessage(response.message, t("serverError"))
-                        : undefined
+                    !failed
+                        ? undefined
+                        : retryAfter !== null
+                          ? t("loginBlocked", {
+                                count: Math.ceil(retryAfter / 60),
+                            })
+                          : getResponseMessage(
+                                response.message,
+                                t("serverError"),
+                            )
                 }
             />
             <Form

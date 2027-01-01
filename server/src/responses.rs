@@ -1263,6 +1263,9 @@ impl<'r> Responder<'r, 'static> for GetUserError {
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct UserLoginError {
     pub message: String,
+    /// the number of seconds until the next attempt is possible, only present with status 429
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_after: Option<u64>,
     #[serde(skip)]
     pub http_status_code: u16,
 }
@@ -1276,6 +1279,18 @@ impl OpenApiResponderInner for UserLoginError {
                 description: "\
                 # [401 Unauthorized](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401)\n\
                 The user credentials are invalid.\
+                "
+                .to_string(),
+                ..Default::default()
+            }),
+        );
+        responses.insert(
+            "429".to_string(),
+            RefOr::Object(OpenApiResponse {
+                description: "\
+                # [429 Too Many Requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429)\n\
+                There were too many failed logins for this account from the address of the caller. \
+                The field retry_after and the header Retry-After tell how many seconds to wait.\
                 "
                 .to_string(),
                 ..Default::default()
@@ -1300,11 +1315,18 @@ impl<'r> Responder<'r, 'static> for UserLoginError {
     fn respond_to(self, _: &'r Request<'_>) -> response::Result<'static> {
         // Convert object to json
         let body = serde_json::to_string(&self).unwrap();
-        Response::build()
+        let mut response = Response::build();
+
+        response
             .sized_body(body.len(), std::io::Cursor::new(body))
             .header(ContentType::JSON)
-            .status(Status::new(self.http_status_code))
-            .ok()
+            .status(Status::new(self.http_status_code));
+
+        if let Some(seconds) = self.retry_after {
+            response.raw_header("Retry-After", seconds.to_string());
+        }
+
+        response.ok()
     }
 }
 

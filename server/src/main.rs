@@ -1,6 +1,7 @@
 mod audio;
 mod games;
 mod hits;
+mod login_limiter;
 mod merge_db;
 mod responses;
 mod routes;
@@ -11,6 +12,7 @@ use dotenvy::dotenv;
 use games::{GameEvent, GamePayload};
 use hits::HitDownloadService;
 use hitster_core::HitIssue;
+use login_limiter::LoginLimiter;
 use merge_db::MergeDbService;
 use rocket::{
     Build, Config, Rocket,
@@ -200,6 +202,7 @@ fn rocket_from_config(figment: Figment) -> Rocket<Build> {
             }),
         )
         .manage(ServiceStore::default())
+        .manage(LoginLimiter::default())
         .manage(channel::<GameEvent>(1024).0)
         .manage(channel::<GlobalEvent>(1024).0)
 }
