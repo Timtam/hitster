@@ -1,11 +1,14 @@
 import { Helmet } from "@dr.pogodin/react-helmet"
+import EventManager from "@lomray/event-manager"
 import { useEffect, useRef, useState } from "react"
 import Button from "react-bootstrap/Button"
 import BsForm from "react-bootstrap/Form"
+import Spinner from "react-bootstrap/Spinner"
 import { useTranslation } from "react-i18next"
 import { Form, useActionData, useNavigation } from "react-router"
 import { useContext } from "../context"
 import Error from "../error"
+import { Events, NotificationData } from "../events"
 import { getResponseMessage } from "../utils"
 
 export default function Registration() {
@@ -34,19 +37,34 @@ export default function Registration() {
     // without a key for the captcha, the server refuses every registration
     useEffect(() => {
         let cancelled = false
+        const controller = new AbortController()
+        // don't leave the page empty when the server doesn't answer
+        const timeout = setTimeout(() => controller.abort(), 5000)
 
-        fetch("/api/altcha")
+        fetch("/api/altcha", { signal: controller.signal })
             .then((res) => res.status !== 204)
             // show the form if the server cannot be reached right now
             .catch(() => true)
             .then((a) => {
+                clearTimeout(timeout)
                 if (!cancelled) setAvailable(a)
             })
 
         return () => {
             cancelled = true
+            clearTimeout(timeout)
+            controller.abort()
         }
     }, [])
+
+    // the hint shows up without moving the focus, so say it as well
+    useEffect(() => {
+        if (available === false)
+            EventManager.publish(Events.notification, {
+                text: t("registrationDisabled"),
+                toast: false,
+            } satisfies NotificationData)
+    }, [available, t])
 
     useEffect(() => {
         import("altcha")
@@ -76,7 +94,11 @@ export default function Registration() {
                 <p>{t("registrationSuccessful")}</p>
             ) : available === false ? (
                 <p>{t("registrationDisabled")}</p>
-            ) : available === null ? null : (
+            ) : available === null ? (
+                <Spinner animation="border" role="status">
+                    <span className="visually-hidden">{t("loading")}</span>
+                </Spinner>
+            ) : (
                 <>
                     <Error
                         text={
