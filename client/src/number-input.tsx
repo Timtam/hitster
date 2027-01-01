@@ -8,6 +8,7 @@ import Form from "react-bootstrap/Form"
 export default function NumberInput({
     value,
     onChange,
+    onBlur,
     blankZero = false,
     ...props
 }: {
@@ -38,6 +39,11 @@ export default function NumberInput({
 
                 setText(typed)
                 onChange(parseInt(typed, 10) || 0)
+            }}
+            onBlur={(e) => {
+                // show the number that gets saved, e.g. 12 for a typed 12.5
+                setText(format(value))
+                onBlur?.(e)
             }}
         />
     )
