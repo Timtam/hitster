@@ -32,7 +32,7 @@ export default function Lobby() {
     const { t } = useTranslation()
     const modalShown = useModalShown()
     const [games, setGames] = useImmer<Game[] | undefined>(undefined)
-    const events = useRef<EventSource[]>([])
+    const events = useRef(new Map<string, EventSource>())
 
     const createGame = useCallback(
         async (mode: GameMode) => {
@@ -45,39 +45,55 @@ export default function Lobby() {
         [gameService, navigate],
     )
 
+    const removeGame = useCallback(
+        (id: string) => {
+            events.current.get(id)?.close()
+            events.current.delete(id)
+            setGames((g) => g?.filter((gg) => gg.id !== id))
+        },
+        [setGames],
+    )
+
+    // events can still arrive after a game got removed from the list, so none of the handlers
+    // may rely on the game being there
     const createEventSource = useCallback(
-        (id: string): EventSource => {
+        (id: string) => {
+            // never keep two connections for the same game
+            events.current.get(id)?.close()
+
             const es = new EventSource(`/api/games/${id}/events`)
 
             es.addEventListener("join", (e) => {
                 const data = GameEvent.parse(JSON.parse(e.data))
                 setGames((g) => {
-                    g!
-                        .find((gg) => gg.id === id)
-                        ?.players.push(data.players![0])
+                    g?.find((gg) => gg.id === id)?.players.push(
+                        data.players![0],
+                    )
                 })
             })
 
             es.addEventListener("leave", (e) => {
                 const data = GameEvent.parse(JSON.parse(e.data))
                 setGames((g) => {
-                    const ggg = g!.find((gg) => gg.id === id)!
-                    ggg.players.splice(
-                        ggg.players.findIndex(
-                            (p) => p.id === data.players![0].id,
-                        ),
-                        1,
+                    const ggg = g?.find((gg) => gg.id === id)
+                    if (ggg === undefined) return
+                    const idx = ggg.players.findIndex(
+                        (p) => p.id === data.players![0].id,
                     )
+                    if (idx !== -1) ggg.players.splice(idx, 1)
                 })
             })
 
             es.addEventListener("change_state", (e) => {
                 const data = GameEvent.parse(JSON.parse(e.data))
                 setGames((g) => {
-                    g!.find((gg) => gg.id === id)!.state = data.state!
+                    const ggg = g?.find((gg) => gg.id === id)
+                    if (ggg === undefined || data.state === undefined) return
+                    ggg.state = data.state
                 })
             })
-            return es
+
+            events.current.set(id, es)
         },
         [setGames],
     )
@@ -112,26 +128,23 @@ export default function Lobby() {
 
         if (!games) {
             setGames(loadedGames)
-            events.current = loadedGames.map((g) => createEventSource(g.id))
+            loadedGames.forEach((g) => createEventSource(g.id))
         }
 
         const unsubscribeGameCreated = EventManager.subscribe(
             Events.gameCreated,
             (e: GameCreatedData) => {
-                setGames([...games!, e.game])
-                events.current.push(createEventSource(e.game.id))
+                setGames((g) => {
+                    if (g?.some((gg) => gg.id === e.game.id) === false)
+                        g.push(e.game)
+                })
+                createEventSource(e.game.id)
             },
         )
 
         const unsubscribeGameRemoved = EventManager.subscribe(
             Events.gameRemoved,
-            (e: GameRemovedData) => {
-                const idx = games!.findIndex((g) => g.id === e.game)
-                if (idx === -1) return
-                setGames(games!.filter((_, i) => i !== idx))
-                events.current[idx].close()
-                events.current.splice(idx, 1)
-            },
+            (e: GameRemovedData) => removeGame(e.game),
         )
 
         return () => {
@@ -149,11 +162,15 @@ export default function Lobby() {
         games,
         events,
         createEventSource,
+        removeGame,
     ])
 
     useEffect(() => {
+        const sources = events.current
+
         return () => {
-            events.current.forEach((es) => es.close())
+            sources.forEach((es) => es.close())
+            sources.clear()
         }
     }, [events])
 
