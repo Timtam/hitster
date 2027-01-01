@@ -361,13 +361,9 @@ export default function Hit() {
                                           }
                                       />
                                   ))
-                            : hit.packs
-                                  .map(
-                                      (p) =>
-                                          availablePacks.find(
-                                              (pp) => pp.id === p,
-                                          )!,
-                                  )
+                            : availablePacks
+                                  // skips packs which are not part of the loaded list
+                                  .filter((p) => hit.packs.includes(p.id))
                                   .toSorted((a, b) => sorter(a.name, b.name))
                                   .map((p) => (
                                       <li key={`pack-${p.id}`}>
