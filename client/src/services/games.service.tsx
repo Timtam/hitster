@@ -1,5 +1,11 @@
 import type { GameMode, GameSettings } from "../entities"
-import { Game, GamesResponse, PublicUser, UserStats } from "../entities"
+import {
+    Game,
+    GamesResponse,
+    GameState,
+    PublicUser,
+    UserStats,
+} from "../entities"
 import fetchAuth from "../fetch"
 
 export default class GameService {
@@ -15,7 +21,18 @@ export default class GameService {
             method: "GET",
         })
 
-        if (res.status == 200) return Game.parse(await res.json())
+        if (res.status == 200) {
+            const game = Game.parse(await res.json())
+
+            // The server keeps the hit and the scorer of the last finished round. They only
+            // count while the hit is revealed, and the events only send them then as well.
+            if (game.state !== GameState.Confirming) {
+                game.hit = null
+                game.last_scored = null
+            }
+
+            return game
+        }
         // only a missing game is an expected answer, everything else is an error
         if (res.status !== 404)
             throw { message: "internal api error", status: res.status }
@@ -25,12 +42,9 @@ export default class GameService {
         game_id: string,
         player_id: string,
     ): Promise<PublicUser | undefined> {
-        const res = await fetch(
-            `/api/games/${game_id}/players/${player_id}`,
-            {
-                method: "GET",
-            },
-        )
+        const res = await fetch(`/api/games/${game_id}/players/${player_id}`, {
+            method: "GET",
+        })
 
         if (res.status === 200) return PublicUser.parse(await res.json())
     }
