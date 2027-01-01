@@ -329,6 +329,14 @@ export default function Browser() {
         } satisfies HitSearchQuery)
     }, [filters, page, packsQuery, query, search, sortBy, sortDirection])
 
+    // the answer to a search doesn't count anymore once the page was left
+    useEffect(
+        () => () => {
+            latestSearch.current += 1
+        },
+        [],
+    )
+
     useEffect(() => {
         setDraftQuery(query)
     }, [query])
