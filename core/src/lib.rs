@@ -385,3 +385,46 @@ pub use hitster_core::{
     Hit, HitId, HitIssue, HitIssueType, HitsterData, HitsterFileFormat, Pack, Permissions, Token,
     User, is_valid_yt_id,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::is_valid_yt_id;
+
+    #[test]
+    fn accepts_youtube_ids() {
+        for id in ["dQw4w9WgXcQ", "-ySWIyJj3I0", "_f1IrtS83EA", "00000000000"] {
+            assert!(is_valid_yt_id(id), "{id:?}");
+        }
+    }
+
+    #[test]
+    fn rejects_everything_else() {
+        for id in [
+            "",
+            "short",
+            // one too long
+            "dQw4w9WgXcQ2",
+            // paths
+            "/etc/passwd",
+            "../../../ab",
+            "..\\..\\..\\a",
+            "C:\\a\\b\\c\\",
+            // more than an ID
+            "dQw4w9Wg&t=",
+            "dQw4w9Wg?x=",
+            "dQw4w9WgXc ",
+            "dQw4w9WgXc\n",
+            "dQw4w9WgXc\0",
+            "dQw4w9WgXc.",
+            // 11 bytes, but not 11 characters
+            "\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}a",
+            // 11 characters, but not 11 bytes
+            "\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}",
+            // looks like a digit or a letter, but isn't ASCII
+            "dQw4w9WgXc\u{663}",
+            "dQw4w9WgX\u{441}",
+        ] {
+            assert!(!is_valid_yt_id(id), "{id:?}");
+        }
+    }
+}

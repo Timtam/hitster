@@ -1168,3 +1168,25 @@ pub struct CreatePackPayload {
     /// the name of the new pack
     pub name: String,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn all_shipped_hits_have_valid_youtube_ids() {
+        let hits = get_hitster_data().get_hits();
+
+        assert!(!hits.is_empty());
+
+        for hit in hits {
+            assert!(
+                is_valid_yt_id(&hit.yt_id),
+                "{}: {} ({:?})",
+                hit.artist,
+                hit.title,
+                hit.yt_id
+            );
+        }
+    }
+}
