@@ -372,13 +372,20 @@ export default function Game() {
                 if (unannounced && document.visibilityState === "visible") {
                     unannounced = false
 
-                    if (removed) {
+                    if (
+                        removed &&
+                        !fresh.players.some(
+                            (p) => p.id === latest.current.user?.id,
+                        )
+                    )
                         // "you are waiting for ..." would sound as if the user still took part
-                        removed = false
                         EventManager.publish(Events.notification, {
                             text: t("youLeftGame"),
                         } satisfies NotificationData)
-                    } else announce(fresh)
+                    else announce(fresh)
+
+                    // somebody who joined again in the meantime hears the state like everybody else
+                    removed = false
                 }
             } finally {
                 syncing = false
@@ -491,6 +498,16 @@ export default function Game() {
 
         eventSource.addEventListener("leave", (e) => {
             const ge = GameEvent.parse(JSON.parse(e.data))
+
+            // nobody hears the announcement below in a hidden page, so it gets made up for on return
+            if (
+                (ge.players as Player[])[0].id === latest.current.user?.id &&
+                document.visibilityState !== "visible"
+            ) {
+                removed = true
+                unannounced = true
+            }
+
             EventManager.publish(Events.leftGame, {
                 player: (ge.players as Player[])[0],
             } satisfies LeftGameData)
