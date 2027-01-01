@@ -441,6 +441,11 @@ mod tests {
             "../../../ab",
             "..\\..\\..\\a",
             "C:\\a\\b\\c\\",
+            // the same characters at the only length where the characters decide
+            "a\\b\\c\\d\\efg",
+            "C:abcdefghi",
+            "abcde/fghij",
+            "abcdefgh.ij",
             // more than an ID
             "dQw4w9Wg&t=",
             "dQw4w9Wg?x=",
