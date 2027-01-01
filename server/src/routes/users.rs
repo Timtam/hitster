@@ -1,8 +1,8 @@
 use crate::{
     HitsterConfig,
     responses::{
-        GetUserError, MessageResponse, RegisterUserError, UserLoginError, UserStatsResponse,
-        UsersResponse,
+        GetUserError, MessageResponse, RegisterUserError, UserLoginError, UserLogoutError,
+        UserStatsResponse, UsersResponse,
     },
     routes::captcha::verify_captcha,
     services::ServiceStore,
@@ -40,6 +40,16 @@ fn generate_token() -> String {
     u128::from_le_bytes(b).to_string()
 }
 
+/// a fresh token of the given session
+fn new_token(session: Uuid) -> Token {
+    Token {
+        token: generate_token(),
+        expiration_time: OffsetDateTime::now_utc() + Duration::hours(1),
+        refresh_time: OffsetDateTime::now_utc() + Duration::days(7),
+        session: Some(session),
+    }
+}
+
 fn generate_virtual_user(svc: &ServiceStore) -> (User, Token) {
     let mut u = User {
         id: Uuid::new_v4(),
@@ -50,11 +60,7 @@ fn generate_virtual_user(svc: &ServiceStore) -> (User, Token) {
         permissions: Permissions::default(),
     };
 
-    let t = Token {
-        token: generate_token(),
-        expiration_time: OffsetDateTime::now_utc() + Duration::hours(1),
-        refresh_time: OffsetDateTime::now_utc() + Duration::days(7),
-    };
+    let t = new_token(Uuid::new_v4());
 
     u.tokens.push(t.clone());
 
@@ -73,12 +79,45 @@ fn password_matches(user: &User, password: &str) -> bool {
         })
 }
 
-fn newest_valid_token(user: &User) -> Option<Token> {
-    user.tokens
+/// Replace an expired token that can still be refreshed.
+///
+/// Every login on every device is a session of its own. Only the tokens of the session the
+/// given token belongs to are touched, so other devices stay logged in and a logout can end
+/// exactly one session. Returns the token to hand out and whether the tokens of the user changed.
+fn continue_session(user: &mut User, token: &str) -> (Token, bool) {
+    let now = OffsetDateTime::now_utc();
+    let known = user
+        .tokens
         .iter()
-        .filter(|t| t.expiration_time > OffsetDateTime::now_utc())
+        .find(|t| t.token == token)
+        .and_then(|t| t.session);
+
+    if let Some(newest) = user
+        .tokens
+        .iter()
+        .filter(|t| known.is_some() && t.session == known && t.expiration_time > now)
         .max_by_key(|t| t.expiration_time)
-        .cloned()
+    {
+        // another request of this session already got a new token
+        return (newest.clone(), false);
+    }
+
+    // a token from before sessions were introduced starts its session here
+    let session = known.unwrap_or_else(Uuid::new_v4);
+    let new = new_token(session);
+
+    user.tokens.retain_mut(|t| {
+        if t.token == token {
+            // stays for requests that were sent before the new token arrived
+            t.session = Some(session);
+            true
+        } else {
+            t.refresh_time >= now && t.session != Some(session)
+        }
+    });
+    user.tokens.push(new.clone());
+
+    (new, true)
 }
 
 fn set_cookies(user: &User, token: &Token, cookies: &CookieJar<'_>) {
@@ -126,36 +165,22 @@ async fn handle_existing_token(
             if t.expiration_time < OffsetDateTime::now_utc()
                 && t.refresh_time > OffsetDateTime::now_utc()
             {
-                if let Some(newest) = newest_valid_token(&u) {
-                    set_cookies(&u, &newest, cookies);
-                    return u;
-                }
-
                 // token expired, but can still be refreshed
-                let t = Token {
-                    token: generate_token(),
-                    expiration_time: OffsetDateTime::now_utc() + Duration::hours(1),
-                    refresh_time: OffsetDateTime::now_utc() + Duration::days(7),
-                };
+                let (t, changed) = continue_session(&mut u, token);
 
-                u.tokens = u
-                    .tokens
-                    .into_iter()
-                    .filter(|t| t.refresh_time >= OffsetDateTime::now_utc() && t.token == token)
-                    .collect::<_>();
-                u.tokens.push(t.clone());
+                if changed {
+                    svc.user_service().lock().add(u.clone());
 
-                svc.user_service().lock().add(u.clone());
+                    if !u.r#virtual {
+                        let _ = sqlx::query("UPDATE users SET tokens = ? WHERE id = ?")
+                            .bind(serde_json::to_string(&u.tokens).unwrap())
+                            .bind(u.id)
+                            .execute(&mut **db)
+                            .await;
+                    }
 
-                if !u.r#virtual {
-                    let _ = sqlx::query("UPDATE users SET tokens = ? WHERE id = ?")
-                        .bind(serde_json::to_string(&u.tokens).unwrap())
-                        .bind(u.id)
-                        .execute(&mut **db)
-                        .await;
+                    rocket::debug!("new token {} generated", t.token);
                 }
-
-                rocket::debug!("new token {} generated", t.token);
 
                 set_cookies(&u, &t, cookies);
                 return u;
@@ -234,34 +259,20 @@ async fn handle_existing_token(
             if t.expiration_time < OffsetDateTime::now_utc()
                 && t.refresh_time > OffsetDateTime::now_utc()
             {
-                if let Some(newest) = newest_valid_token(&u) {
-                    set_cookies(&u, &newest, cookies);
-                    return u;
+                // token expired, but can still be refreshed
+                let (t, changed) = continue_session(&mut u, token);
+
+                if changed {
+                    let _ = sqlx::query("UPDATE users SET tokens = ? WHERE id = ?")
+                        .bind(serde_json::to_string(&u.tokens).unwrap())
+                        .bind(u.id)
+                        .execute(&mut **db)
+                        .await;
+
+                    rocket::debug!("new token {} generated", t.token);
                 }
 
-                // token expired, but can still be refreshed
-                let t = Token {
-                    token: generate_token(),
-                    expiration_time: OffsetDateTime::now_utc() + Duration::hours(1),
-                    refresh_time: OffsetDateTime::now_utc() + Duration::days(7),
-                };
-
-                u.tokens = u
-                    .tokens
-                    .into_iter()
-                    .filter(|t| t.refresh_time >= OffsetDateTime::now_utc() && t.token == token)
-                    .collect::<_>();
-                u.tokens.push(t.clone());
-
                 svc.user_service().lock().add(u.clone());
-
-                let _ = sqlx::query("UPDATE users SET tokens = ? WHERE id = ?")
-                    .bind(serde_json::to_string(&u.tokens).unwrap())
-                    .bind(u.id)
-                    .execute(&mut **db)
-                    .await;
-
-                rocket::debug!("new token {} generated", t.token);
 
                 set_cookies(&u, &t, cookies);
                 return u;
@@ -415,11 +426,8 @@ pub async fn login(
 
     if let Some(mut u) = u {
         if password_matches(&u, &credentials.password) {
-            let t = Token {
-                token: generate_token(),
-                expiration_time: OffsetDateTime::now_utc() + Duration::hours(1),
-                refresh_time: OffsetDateTime::now_utc() + Duration::days(7),
-            };
+            // every login is a session of its own
+            let t = new_token(Uuid::new_v4());
 
             set_cookies(&u, &t, cookies);
 
@@ -461,11 +469,8 @@ pub async fn login(
         .unwrap()
     {
         if password_matches(&u, &credentials.password) {
-            let t = Token {
-                token: generate_token(),
-                expiration_time: OffsetDateTime::now_utc() + Duration::hours(1),
-                refresh_time: OffsetDateTime::now_utc() + Duration::days(7),
-            };
+            // every login is a session of its own
+            let t = new_token(Uuid::new_v4());
 
             set_cookies(&u, &t, cookies);
 
@@ -584,34 +589,78 @@ pub async fn register(
     }
 }
 
+/// the tokens that remain when the session the given token belongs to ends
+fn without_session(tokens: Vec<Token>, token: &str) -> Vec<Token> {
+    let session = tokens
+        .iter()
+        .find(|t| t.token == token)
+        .and_then(|t| t.session);
+
+    tokens
+        .into_iter()
+        .filter(|t| match session {
+            Some(_) => t.session != session,
+            // Tokens from before sessions were introduced cannot be told apart, and the older
+            // ones of this device would still be accepted. So all of them have to go.
+            None => t.session.is_some(),
+        })
+        .collect::<_>()
+}
+
 /// # Logout user
 ///
-/// Logout user and clear cookies.
+/// Ends the session of the device that sends the request and clears its cookies.
+/// Other devices of the same account stay logged in.
 
 #[openapi(tag = "Users")]
 #[post("/users/logout")]
 pub async fn logout(
     user: UserAuthenticator,
     serv: &State<ServiceStore>,
+    mut db: Connection<HitsterConfig>,
     cookies: &CookieJar<'_>,
-) -> Json<MessageResponse> {
-    let games = serv.game_service();
+) -> Result<Json<MessageResponse>, UserLogoutError> {
+    let mut user = user.0;
+    // the authenticator only succeeds with that cookie
+    let token = cookies
+        .get_private("id")
+        .map(|c| c.value().to_string())
+        .unwrap_or_default();
 
-    for game in games.get_all(Some(&user.0)).iter() {
-        let _ = games.leave(&game.id, &user.0, None);
+    user.tokens = without_session(user.tokens, &token);
+
+    // the tokens in the database are what counts after a restart or a break, so don't
+    // pretend to be logged out as long as they are still in there
+    if !user.r#virtual
+        && let Err(err) = sqlx::query("UPDATE users SET tokens = ? WHERE id = ?")
+            .bind(serde_json::to_string(&user.tokens).unwrap())
+            .bind(user.id)
+            .execute(&mut **db)
+            .await
+    {
+        rocket::warn!("Failed to end a session of user {}: {err}", user.id);
+
+        return Err(UserLogoutError {
+            message: "error while ending the session".into(),
+            http_status_code: 500,
+        });
     }
 
-    let user_srv = serv.user_service();
-    let users = user_srv.lock();
+    let games = serv.game_service();
+
+    for game in games.get_all(Some(&user)).iter() {
+        let _ = games.leave(&game.id, &user, None);
+    }
 
     cookies.remove_private("id");
     cookies.remove("user");
-    users.remove(user.0.id);
+    // another device gets the user back from the database with its next request
+    serv.user_service().lock().remove(user.id);
 
-    Json(MessageResponse {
+    Ok(Json(MessageResponse {
         message: "logged out".into(),
         r#type: "success".into(),
-    })
+    }))
 }
 
 /// # (re)authorize user
@@ -663,5 +712,141 @@ pub async fn authorize(
             message: "success".into(),
             r#type: "success".into(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn token(name: &str, session: Option<Uuid>, expires_in: Duration) -> Token {
+        Token {
+            token: name.into(),
+            expiration_time: OffsetDateTime::now_utc() + expires_in,
+            refresh_time: OffsetDateTime::now_utc() + Duration::days(7),
+            session,
+        }
+    }
+
+    fn user(tokens: Vec<Token>) -> User {
+        User {
+            id: Uuid::new_v4(),
+            name: "somebody".into(),
+            password: "".into(),
+            tokens,
+            r#virtual: false,
+            permissions: Permissions::default(),
+        }
+    }
+
+    fn names(tokens: &[Token]) -> Vec<&str> {
+        tokens.iter().map(|t| t.token.as_str()).collect::<_>()
+    }
+
+    #[test]
+    fn refreshing_keeps_other_devices_logged_in() {
+        let (here, there) = (Uuid::new_v4(), Uuid::new_v4());
+        let mut u = user(vec![
+            token("here-old", Some(here), Duration::hours(-3)),
+            token("here", Some(here), Duration::hours(-1)),
+            token("there", Some(there), Duration::hours(-2)),
+            token("legacy", None, Duration::hours(-2)),
+        ]);
+
+        let (new, changed) = continue_session(&mut u, "here");
+
+        assert!(changed);
+        assert_eq!(new.session, Some(here));
+        assert_eq!(
+            names(&u.tokens),
+            vec!["here", "there", "legacy", new.token.as_str()]
+        );
+    }
+
+    #[test]
+    fn requests_of_one_session_share_the_new_token() {
+        let here = Uuid::new_v4();
+        let mut u = user(vec![
+            token("here", Some(here), Duration::hours(-1)),
+            token("there", Some(Uuid::new_v4()), Duration::minutes(30)),
+        ]);
+
+        let (first, _) = continue_session(&mut u, "here");
+        let (second, changed) = continue_session(&mut u, "here");
+
+        assert!(!changed);
+        assert_eq!(first, second);
+        // the valid token of the other device is none of our business
+        assert_ne!(first.token, "there");
+    }
+
+    #[test]
+    fn old_tokens_start_a_session_when_they_get_refreshed() {
+        let mut u = user(vec![
+            token("mine", None, Duration::hours(-1)),
+            token("other", None, Duration::minutes(30)),
+        ]);
+
+        let (first, changed) = continue_session(&mut u, "mine");
+
+        assert!(changed);
+        assert!(first.session.is_some());
+        assert_eq!(u.tokens[0].session, first.session);
+        assert_eq!(u.tokens[1].session, None);
+
+        // a request that still carries the old token ends up in the same session
+        let (second, changed) = continue_session(&mut u, "mine");
+
+        assert!(!changed);
+        assert_eq!(first, second);
+    }
+
+    #[test]
+    fn logout_ends_one_session() {
+        let (here, there) = (Uuid::new_v4(), Uuid::new_v4());
+        let tokens = vec![
+            token("here-old", Some(here), Duration::hours(-1)),
+            token("here", Some(here), Duration::minutes(30)),
+            token("there", Some(there), Duration::minutes(30)),
+            token("legacy", None, Duration::minutes(30)),
+        ];
+
+        assert_eq!(
+            names(&without_session(tokens, "here")),
+            vec!["there", "legacy"]
+        );
+    }
+
+    #[test]
+    fn logout_with_an_old_token_drops_all_old_tokens() {
+        let tokens = vec![
+            token("mine-old", None, Duration::hours(-1)),
+            token("mine", None, Duration::minutes(30)),
+            token("there", Some(Uuid::new_v4()), Duration::minutes(30)),
+        ];
+
+        assert_eq!(names(&without_session(tokens, "mine")), vec!["there"]);
+    }
+
+    #[test]
+    fn stored_tokens_without_a_session_are_still_readable() {
+        let stored = r#"[{"token":"1","expiration_time":"2026-01-01T00:00:00Z","refresh_time":"2026-01-08T00:00:00Z"}]"#;
+        let tokens = serde_json::from_str::<Vec<Token>>(stored).unwrap();
+
+        assert_eq!(tokens[0].session, None);
+        // and they are written the way they were
+        assert!(!serde_json::to_string(&tokens).unwrap().contains("session"));
+    }
+
+    #[test]
+    fn guests_and_broken_hashes_never_match() {
+        let mut u = user(vec![]);
+
+        u.password = "not a hash".into();
+        assert!(!password_matches(&u, "not a hash"));
+
+        u.password = "".into();
+        u.r#virtual = true;
+        assert!(!password_matches(&u, ""));
     }
 }

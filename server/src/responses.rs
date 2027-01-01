@@ -1298,6 +1298,54 @@ impl<'r> Responder<'r, 'static> for UserLoginError {
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
+pub struct UserLogoutError {
+    pub message: String,
+    #[serde(skip)]
+    pub http_status_code: u16,
+}
+
+impl OpenApiResponderInner for UserLogoutError {
+    fn responses(_generator: &mut OpenApiGenerator) -> Result<Responses, OpenApiError> {
+        let mut responses = Map::new();
+        responses.insert(
+            "500".to_string(),
+            RefOr::Object(OpenApiResponse {
+                description: "\
+                # [500 Internal Server Error](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500)\n\
+                The session could not be ended, the user is still logged in.\
+                "
+                .to_string(),
+                ..Default::default()
+            }),
+        );
+        Ok(Responses {
+            responses,
+            ..Default::default()
+        })
+    }
+}
+
+impl std::fmt::Display for UserLogoutError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "User logout error `{}`", self.message,)
+    }
+}
+
+impl std::error::Error for UserLogoutError {}
+
+impl<'r> Responder<'r, 'static> for UserLogoutError {
+    fn respond_to(self, _: &'r Request<'_>) -> response::Result<'static> {
+        // Convert object to json
+        let body = serde_json::to_string(&self).unwrap();
+        Response::build()
+            .sized_body(body.len(), std::io::Cursor::new(body))
+            .header(ContentType::JSON)
+            .status(Status::new(self.http_status_code))
+            .ok()
+    }
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
 pub struct RegisterUserError {
     pub message: String,
     #[serde(skip)]

@@ -166,6 +166,7 @@ localGameShortcut: Alt+Shift+L
 loggedInAs: Logged in as {{username}}
 login: Login
 logout: Logout
+logoutFailed: Logging out failed, you are still logged in. Please try again.
 mainMenu: Main menu
 manualAdvanced: >
     Are you familiar with the basic rules of Hitster yet? Great, because this is

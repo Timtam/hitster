@@ -15,7 +15,8 @@ import {
 } from "react-icons/bs"
 import { NavLink, useNavigate } from "react-router"
 import { User } from "./entities"
-import { Events, HitsProgressUpdateData } from "./events"
+import { Events, HitsProgressUpdateData, NotificationData } from "./events"
+import fetchAuth from "./fetch"
 import SettingsModal from "./modals/settings"
 import ShortcutsModal from "./modals/shortcuts"
 
@@ -288,18 +289,29 @@ export default function Navigation({
                                     <NavDropdown.Item as="div" className="me-2">
                                         <Nav.Link
                                             onClick={async () => {
-                                                const res = await fetch(
+                                                // renews an expired token first, the server only ends sessions it recognizes
+                                                const res = await fetchAuth(
                                                     "/api/users/logout",
                                                     {
                                                         method: "POST",
                                                         credentials: "include",
                                                     },
-                                                )
+                                                ).catch(() => null)
 
-                                                if (res.status === 200)
+                                                if (res?.status === 200)
                                                     navigate("", {
                                                         replace: true,
                                                     })
+                                                // the session still exists, so say so
+                                                else
+                                                    EventManager.publish(
+                                                        Events.notification,
+                                                        {
+                                                            text: t(
+                                                                "logoutFailed",
+                                                            ),
+                                                        } satisfies NotificationData,
+                                                    )
                                             }}
                                         >
                                             {t("logout")}

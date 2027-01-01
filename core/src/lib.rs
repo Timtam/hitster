@@ -311,6 +311,10 @@ mod hitster_core {
         pub expiration_time: OffsetDateTime,
         #[serde(with = "time::serde::rfc3339")]
         pub refresh_time: OffsetDateTime,
+        /// All tokens of one login on one device share a session.
+        /// Tokens created before sessions were introduced don't have one.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub session: Option<Uuid>,
     }
 
     impl Default for Token {
@@ -319,6 +323,7 @@ mod hitster_core {
                 token: "".into(),
                 expiration_time: OffsetDateTime::now_utc(),
                 refresh_time: OffsetDateTime::now_utc(),
+                session: None,
             }
         }
     }

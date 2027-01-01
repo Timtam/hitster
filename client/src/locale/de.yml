@@ -169,6 +169,7 @@ localGameShortcut: Alt+Umschalt+L
 loggedInAs: Angemeldet als {{username}}
 login: Anmelden
 logout: Abmelden
+logoutFailed: Das Abmelden ist fehlgeschlagen, du bist weiterhin angemeldet. Bitte versuche es erneut.
 mainMenu: Hauptmenü
 manualAdvanced: >
     Hast du dich schon mit den grundlegenden Regeln von Hitster vertraut
