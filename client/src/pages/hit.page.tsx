@@ -18,9 +18,10 @@ import { Events, IssueCreatedData, IssueDeletedData } from "../events"
 import FA from "../focus-anchor"
 import { useRevalidate } from "../hooks"
 import ReportHitIssueModal from "../modals/report-hit-issue"
+import NumberInput from "../number-input"
 import HitService from "../services/hits.service"
-import { HitPlayer } from "./game/hit-player"
 import { getErrorMessage, RE_YOUTUBE } from "../utils"
+import { HitPlayer } from "./game/hit-player"
 
 function DeleteHitModal({
     show,
@@ -292,20 +293,18 @@ export default function Hit() {
                 </Form.Group>
                 <Form.Group className="mb-2">
                     {editing ? (
-                        <Form.Control
-                            type="number"
+                        <NumberInput
                             title={t("year")}
-                            inputMode="numeric"
                             min={1}
-                            // an empty field is saved as 0
-                            value={editingHit.year || ""}
-                            onChange={(e) => {
-                                const year =
-                                    parseInt(e.currentTarget.value, 10) || 0
+                            required
+                            aria-invalid={editingHit.year < 1}
+                            blankZero
+                            value={editingHit.year}
+                            onChange={(year) =>
                                 setEditingHit((h) => {
                                     h.year = year
                                 })
-                            }}
+                            }
                         />
                     ) : (
                         <Form.Text muted>
@@ -405,21 +404,15 @@ export default function Hit() {
                         >
                             {t("youtubeUrlInvalid")}
                         </Form.Text>
-                        <Form.Control
-                            type="number"
+                        <NumberInput
                             title={t("playbackOffset")}
-                            inputMode="numeric"
                             min={0}
-                            // an empty field means 0, which allows to type over it
-                            placeholder="0"
-                            value={editingHit.playback_offset || ""}
-                            onChange={(e) => {
-                                const offset =
-                                    parseInt(e.currentTarget.value, 10) || 0
+                            value={editingHit.playback_offset}
+                            onChange={(offset) =>
                                 setEditingHit((h) => {
                                     h.playback_offset = offset
                                 })
-                            }}
+                            }
                         />
                     </Form.Group>
                 ) : (
@@ -450,7 +443,8 @@ export default function Hit() {
                 )}
                 {editing ? (
                     <Button
-                        disabled={!isUrlValid}
+                        // a hit without a year cannot be sorted in
+                        disabled={!isUrlValid || editingHit.year < 1}
                         onClick={async () => {
                             try {
                                 await hitService.updateHit(editingHit)

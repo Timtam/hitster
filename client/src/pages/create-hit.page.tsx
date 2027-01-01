@@ -12,6 +12,7 @@ import { useContext } from "../context"
 import { FullHit, Pack } from "../entities"
 import { Events } from "../events"
 import FA from "../focus-anchor"
+import NumberInput from "../number-input"
 import HitService from "../services/hits.service"
 import { getErrorMessage, RE_YOUTUBE } from "../utils"
 
@@ -75,20 +76,18 @@ export default function CreateHit() {
                 </Form.Group>
                 <Form.Group className="mb-2">
                     <Form.Label>{t("year")}</Form.Label>
-                    <Form.Control
-                        type="number"
+                    <NumberInput
                         title={t("year")}
-                        inputMode="numeric"
                         min={1}
-                        // an empty field is saved as 0
-                        value={editingHit.year || ""}
-                        onChange={(e) => {
-                            const year =
-                                parseInt(e.currentTarget.value, 10) || 0
+                        required
+                        aria-invalid={editingHit.year < 1}
+                        blankZero
+                        value={editingHit.year}
+                        onChange={(year) =>
                             setEditingHit((h) => {
                                 h.year = year
                             })
-                        }}
+                        }
                     />
                 </Form.Group>
                 <Form.Group className="mb-2">
@@ -163,25 +162,20 @@ export default function CreateHit() {
                         {t("youtubeUrlInvalid")}
                     </Form.Text>
                     <Form.Label>{t("playbackOffset")}</Form.Label>
-                    <Form.Control
-                        type="number"
+                    <NumberInput
                         title={t("playbackOffset")}
-                        inputMode="numeric"
                         min={0}
-                        // an empty field means 0, which allows to type over it
-                        placeholder="0"
-                        value={editingHit.playback_offset || ""}
-                        onChange={(e) => {
-                            const offset =
-                                parseInt(e.currentTarget.value, 10) || 0
+                        value={editingHit.playback_offset}
+                        onChange={(offset) =>
                             setEditingHit((h) => {
                                 h.playback_offset = offset
                             })
-                        }}
+                        }
                     />
                 </Form.Group>
                 <Button
-                    disabled={!isUrlValid}
+                    // a hit without a year cannot be sorted in
+                    disabled={!isUrlValid || editingHit.year < 1}
                     onClick={async () => {
                         try {
                             await hitService.createHit(editingHit)
