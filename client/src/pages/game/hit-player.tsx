@@ -106,7 +106,8 @@ export const HitPlayer = forwardRef<HitPlayerRef, HitPlayerProps>(
         useEffect(() => {
             if (
                 src !== "" &&
-                navigator.userActivation.hasBeenActive &&
+                // not every browser knows about user activation
+                (navigator.userActivation?.hasBeenActive ?? true) &&
                 autoplay !== false
             ) {
                 setPlaying(true)
