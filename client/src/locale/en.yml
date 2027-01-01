@@ -256,6 +256,7 @@ publicGame: Public game
 publicGameShortcut: Alt+Shift+U
 randomPacksLabel: Select random packs
 register: Register
+registrationDisabled: This server doesn't accept registrations. You can play without an account.
 registrationSuccessful: You've been registered and logged in successfully.
 rememberHits: Remember hits across games?
 reorderHintARIA: Select the items in focus mode to reorder

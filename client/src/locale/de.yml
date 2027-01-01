@@ -260,6 +260,7 @@ publicGame: Öffentliches Spiel
 publicGameShortcut: Alt+Umschalt+U
 randomPacksLabel: Wähle zufällige Packs aus
 register: Registrieren
+registrationDisabled: Auf diesem Server ist keine Registrierung möglich. Du kannst ohne Konto spielen.
 registrationSuccessful: Du wurdest erfolgreich registriert und angemeldet.
 rememberHits: Hits zwischen Spielen speichern?
 reorderHintARIA: Wähle die Einträge im Fokusmodus aus, um sie zu sortieren

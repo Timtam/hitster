@@ -21,6 +21,25 @@ export default function Registration() {
     const [passwordRepetition, setPasswordRepetition] = useState("")
     const { t } = useTranslation()
     const [altchaVerified, setAltchaVerified] = useState(false)
+    // unknown until the server answered
+    const [available, setAvailable] = useState<boolean | null>(null)
+
+    // without a key for the captcha, the server refuses every registration
+    useEffect(() => {
+        let cancelled = false
+
+        fetch("/api/altcha")
+            .then((res) => res.status !== 204)
+            // show the form if the server cannot be reached right now
+            .catch(() => true)
+            .then((a) => {
+                if (!cancelled) setAvailable(a)
+            })
+
+        return () => {
+            cancelled = true
+        }
+    }, [])
 
     useEffect(() => {
         import("altcha")
@@ -48,7 +67,9 @@ export default function Registration() {
             </Helmet>
             {response && response.success === true ? (
                 <p>{t("registrationSuccessful")}</p>
-            ) : (
+            ) : available === false ? (
+                <p>{t("registrationDisabled")}</p>
+            ) : available === null ? null : (
                 <>
                     <Error
                         text={
