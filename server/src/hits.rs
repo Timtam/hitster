@@ -810,6 +810,7 @@ FROM hits_packs WHERE marked_for_deletion = ?"#,
                             .await;
                             hit.downloaded = true;
                         }
+                        hit_service.lock().insert_hit(hit);
                     } else {
                         if hit.downloaded {
                             let _ = sqlx::query!(
@@ -821,7 +822,10 @@ FROM hits_packs WHERE marked_for_deletion = ?"#,
                             .await;
                             hit.downloaded = false;
                         }
-                        let _ = dl_sender.send(hit.clone());
+                        // Known to the service before it waits for its download: the download
+                        // loop looks the hit up to find out whether it still is what it was.
+                        hit_service.lock().insert_hit(hit.clone());
+                        let _ = dl_sender.send(hit);
                         let available = hit_service
                             .lock()
                             .get_hits()
@@ -836,7 +840,6 @@ FROM hits_packs WHERE marked_for_deletion = ?"#,
                             processing,
                         });
                     }
-                    hit_service.lock().insert_hit(hit);
                 }
 
                 for file in files.into_iter() {
