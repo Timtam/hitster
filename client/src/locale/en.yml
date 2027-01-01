@@ -144,6 +144,7 @@ issueMessagePlaceholder: Describe the problem with this hit.
 issues: Issues
 issuesHeading: Issues ({{count}})
 joinGame: Join game
+joinGameLocal: Local games cannot be joined
 joinGameShortcut: Alt+Shift+J
 keyboardShortcut_one: Keyboard shortcut
 keyboardShortcut_other: Keyboard shortcuts

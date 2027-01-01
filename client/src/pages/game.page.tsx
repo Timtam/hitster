@@ -71,18 +71,36 @@ export default function Game() {
     const modalShown = useModalShown()
     const [showLeaveGameQuestion, setShowLeaveGameQuestion] = useImmer(false)
 
+    const isPlayer = game.players.some((p) => p.id === user?.id)
+    // running games cannot be joined, and local games only consist of their creator
+    const canJoin =
+        game.state === GameState.Open && game.mode !== GameMode.Local
+
     const joinOrLeaveGame = useCallback(async () => {
-        if (game.players.some((p) => p.id === user?.id))
-            if (game.state === "Open") await gameService.leave(game.id)
-            else setShowLeaveGameQuestion(true)
-        else await gameService.join(game.id)
+        try {
+            if (isPlayer) {
+                if (game.state === GameState.Open)
+                    await gameService.leave(game.id)
+                else setShowLeaveGameQuestion(true)
+            } else if (canJoin) await gameService.join(game.id)
+        } catch (e) {
+            showError(
+                (
+                    e as {
+                        message: string
+                        status: number
+                    }
+                ).message,
+            )
+        }
     }, [
+        canJoin,
         game.id,
-        game.players,
         game.state,
         gameService,
+        isPlayer,
         setShowLeaveGameQuestion,
-        user,
+        showError,
     ])
 
     const startOrStopGame = useCallback(async () => {
@@ -500,20 +518,23 @@ export default function Game() {
             <p>{t("gameActions")}</p>
             <Button
                 className="me-2"
-                disabled={
-                    game.state !== GameState.Open &&
-                    !game.players.some((p) => p.id === user?.id)
-                }
+                disabled={!isPlayer && !canJoin}
                 onClick={joinOrLeaveGame}
                 aria-keyshortcuts={
-                    game.players.some((p) => p.id === user?.id)
+                    isPlayer
                         ? t("leaveGameShortcut")
-                        : t("joinGameShortcut")
+                        : canJoin
+                          ? t("joinGameShortcut")
+                          : ""
                 }
             >
-                {game.players.some((p) => p.id === user?.id)
+                {isPlayer
                     ? t("leaveGame")
-                    : t("joinGame")}
+                    : canJoin
+                      ? t("joinGame")
+                      : game.mode === GameMode.Local
+                        ? t("joinGameLocal")
+                        : t("gameAlreadyRunning")}
             </Button>
             {game.players.find((p) => p.id === user?.id)?.creator ? (
                 <>

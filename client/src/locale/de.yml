@@ -147,6 +147,7 @@ issueMessagePlaceholder: Beschreibe das Problem mit diesem Hit.
 issues: Probleme
 issuesHeading: Probleme ({{count}})
 joinGame: Spiel beitreten
+joinGameLocal: Lokalen Spielen kann man nicht beitreten
 joinGameShortcut: Alt+Umschalt+J
 keyboardShortcut_one: Tastenkombination
 keyboardShortcut_other: Tastenkombinationen
