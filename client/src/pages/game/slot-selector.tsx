@@ -64,7 +64,7 @@ export default function SlotSelector({ game }: { game: Game }) {
 
     const joinString = (parts: string[]): string => {
         if (parts.length === 1) return parts[0]
-        else if (parts.length === 2) return parts.join(" and ")
+        else if (parts.length === 2) return parts.join(` ${t("and")} `)
         else
             return (
                 parts.slice(0, -1).join(", ") +
