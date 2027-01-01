@@ -275,6 +275,7 @@ reportIssue: Problem melden
 running: läuft
 save: Speichern
 search: Suche
+searchFailed: Die Suche ist fehlgeschlagen. Bitte versuche es erneut.
 section: Abschnitt
 select: Auswählen
 selectAll: Alles auswählen

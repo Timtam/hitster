@@ -271,6 +271,7 @@ reportIssue: Report issue
 running: Running
 save: Save
 search: Search
+searchFailed: The search failed. Please try again.
 section: Section
 select: Select
 selectAll: Select all

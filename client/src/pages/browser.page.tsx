@@ -18,7 +18,14 @@ import { CSS } from "@dnd-kit/utilities"
 import { Helmet } from "@dr.pogodin/react-helmet"
 import EventManager from "@lomray/event-manager"
 import { toCamelCase, toPascalCase } from "js-convert-case"
-import { ReactNode, useCallback, useEffect, useMemo, useState } from "react"
+import {
+    ReactNode,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react"
 import Button from "react-bootstrap/Button"
 import Col from "react-bootstrap/Col"
 import Form from "react-bootstrap/Form"
@@ -92,6 +99,8 @@ export default function Browser() {
     const hitService = useMemo(() => new HitService(), [])
     const { t } = useTranslation()
     const [searching, setSearching] = useState(true)
+    // counts the searches, so that only the answer to the latest one gets shown
+    const latestSearch = useRef(0)
     const [draftQuery, setDraftQuery] = useState("")
     const [hitResults, setHitResults] = useState<PaginatedHitsResponse>({
         results: [],
@@ -108,7 +117,7 @@ export default function Browser() {
     const [showPacksModal, setShowPacksModal] = useImmer<boolean[]>([])
     const [showPackFilter, setShowPackFilter] = useState(false)
     const revalidate = useRevalidate()
-    const { user } = useContext()
+    const { user, showError } = useContext()
     const canReadIssues = useMemo(
         () => user?.permissions.read_issues === true,
         [user],
@@ -223,31 +232,43 @@ export default function Browser() {
 
     const search = useCallback(
         async (query: HitSearchQuery) => {
+            const id = ++latestSearch.current
+
             setSearching(true)
-            const results = await hitService.searchHits({
-                ...query,
-                parts: issueParts,
-            })
-            EventManager.publish(Events.notification, {
-                toast: false,
-                interruptTts: true,
-                text: t("showResults", {
-                    start: results.start,
-                    end: results.end,
-                    total: results.total,
-                }),
-            } satisfies NotificationData)
-            setHitResults(results)
-            setSearching(false)
-            setShowPacksModal(
-                Array.from({ length: results.results.length }, () => false),
-            )
+            try {
+                const results = await hitService.searchHits({
+                    ...query,
+                    parts: issueParts,
+                })
+
+                // a newer search is already running, only its answer counts
+                if (id !== latestSearch.current) return
+
+                EventManager.publish(Events.notification, {
+                    toast: false,
+                    interruptTts: true,
+                    text: t("showResults", {
+                        start: results.start,
+                        end: results.end,
+                        total: results.total,
+                    }),
+                } satisfies NotificationData)
+                setHitResults(results)
+                setShowPacksModal(
+                    Array.from({ length: results.results.length }, () => false),
+                )
+            } catch {
+                if (id === latestSearch.current) showError(t("searchFailed"))
+            } finally {
+                if (id === latestSearch.current) setSearching(false)
+            }
         },
         [
             hitService,
             setSearching,
             setHitResults,
             setShowPacksModal,
+            showError,
             t,
             issueParts,
         ],

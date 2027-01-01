@@ -187,8 +187,8 @@ export default function Layout() {
                                     context={
                                         {
                                             user,
-                                            showError: (error) =>
-                                                setError(error),
+                                            // stable, pages depend on it in their effects
+                                            showError: setError,
                                         } satisfies Context
                                     }
                                 />
