@@ -66,7 +66,7 @@ export default function Game() {
     const [showAddPlayer, setShowAddPlayer] = useImmer(false)
     const [showReportIssueModal, setShowReportIssueModal] = useImmer(false)
     const navigate = useNavigate()
-    const { t, i18n } = useTranslation()
+    const { t } = useTranslation()
     const [winner, setWinner] = useImmer<Player | null>(null)
     const modalShown = useModalShown()
     const [showLeaveGameQuestion, setShowLeaveGameQuestion] = useImmer(false)
@@ -174,6 +174,8 @@ export default function Game() {
         let syncAgain = false
         // nobody hears an announcement in a hidden page, so it gets made up for on return
         let unannounced = false
+        // the user was a player before and isn't one anymore
+        let removed = false
 
         // a round never returns to an earlier one of these
         const phases = [
@@ -191,7 +193,17 @@ export default function Game() {
                 g.state === GameState.Open,
                 g.players.map((p) => p.id),
                 turnPlayer?.id ?? null,
-                turnPlayer?.tokens ?? null,
+                // Skipping costs one token. Claiming a hit costs three and brings a hit, and
+                // the revealed hit was scored without paying, so both leave this number alone.
+                turnPlayer === undefined
+                    ? null
+                    : turnPlayer.tokens +
+                      3 *
+                          turnPlayer.hits.filter(
+                              (h) =>
+                                  g.state !== GameState.Confirming ||
+                                  h.id !== g.hit?.id,
+                          ).length,
             ])
         }
 
@@ -228,13 +240,14 @@ export default function Game() {
                     ? undefined
                     : g.players.find((p) => p.id === latest.current.user?.id)
             const turnPlayer = g.players.find((p) => p.turn_player)?.name
-            const acting = new Intl.ListFormat(i18n.language, {
-                type: "conjunction",
-            }).format(
-                g.players
-                    .filter((p) => p.state !== PlayerState.Waiting)
-                    .map((p) => p.name),
-            )
+            const names = g.players
+                .filter((p) => p.state !== PlayerState.Waiting)
+                .map((p) => p.name)
+            // joined like in the heading of the slot selector
+            const acting =
+                names.length < 2
+                    ? names.join("")
+                    : `${names.slice(0, -1).join(", ")} ${t("and")} ${names[names.length - 1]}`
 
             EventManager.publish(Events.notification, {
                 text:
@@ -250,9 +263,20 @@ export default function Game() {
                               ? t("gameResyncedYouConfirm", {
                                     player: turnPlayer,
                                 })
-                              : g.mode === GameMode.Local
-                                ? t("gameResyncedTurn", { player: acting })
-                                : t("gameResyncedWaiting", { player: acting }),
+                              : g.mode !== GameMode.Local
+                                ? t("gameResyncedWaiting", { player: acting })
+                                : // a local game is only shown to its creator, who acts for everybody
+                                  g.state === GameState.Confirming
+                                  ? t("gameResyncedYouConfirm", {
+                                        player: turnPlayer,
+                                    })
+                                  : g.state === GameState.Intercepting
+                                    ? t("gameResyncedYouIntercept", {
+                                          player: turnPlayer,
+                                      })
+                                    : t("gameResyncedTurn", {
+                                          player: turnPlayer,
+                                      }),
             } satisfies NotificationData)
         }
 
@@ -274,13 +298,22 @@ export default function Game() {
                 do {
                     syncAgain = false
                     seen = revision
+
+                    // a request over a connection that died meanwhile must not block the next ones
+                    const controller = new AbortController()
+                    const timeout = setTimeout(() => controller.abort(), 10000)
+
                     // null if the server cannot be reached right now
-                    current = await gameService.get(game.id).catch(() => null)
+                    current = await gameService
+                        .get(game.id, controller.signal)
+                        .catch(() => null)
+                    clearTimeout(timeout)
 
                     // the page was left in the meantime
                     if (disposed) return
-                    // events that arrived meanwhile may be newer than the answer, so ask again
-                } while (current !== null && (syncAgain || seen !== revision))
+                    // Events that arrived meanwhile may be newer than the answer, so ask again.
+                    // A request that came in meanwhile gets its own attempt, even after a failure.
+                } while (syncAgain || (current !== null && seen !== revision))
 
                 if (current === null) return
                 if (current === undefined) {
@@ -302,6 +335,14 @@ export default function Game() {
                 const fresh = current
 
                 if (progressOf(previous) !== progressOf(fresh)) {
+                    const id = latest.current.user?.id
+
+                    if (
+                        previous.players.some((p) => p.id === id) &&
+                        !fresh.players.some((p) => p.id === id)
+                    )
+                        removed = true
+
                     setGame(fresh)
                     // an answer that follows right away must not be compared with the old game again
                     latest.current = { ...latest.current, game: fresh }
@@ -330,7 +371,14 @@ export default function Game() {
 
                 if (unannounced && document.visibilityState === "visible") {
                     unannounced = false
-                    announce(fresh)
+
+                    if (removed) {
+                        // "you are waiting for ..." would sound as if the user still took part
+                        removed = false
+                        EventManager.publish(Events.notification, {
+                            text: t("youLeftGame"),
+                        } satisfies NotificationData)
+                    } else announce(fresh)
                 }
             } finally {
                 syncing = false
