@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import Button from "react-bootstrap/Button"
 import BsForm from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
-import { Form, useActionData } from "react-router"
+import { Form, useActionData, useNavigation } from "react-router"
 import { useContext } from "../context"
 import Error from "../error"
 import { getResponseMessage } from "../utils"
@@ -14,6 +14,8 @@ export default function Registration() {
         success: boolean
         message: string
     }
+    // the answer of the previous attempt is outdated while a new one is on its way
+    const submitting = useNavigation().state !== "idle"
     const [username, setUsername] = useState(user?.name ?? "")
     const [password, setPassword] = useState("")
     const [passwordRepetition, setPasswordRepetition] = useState("")
@@ -51,7 +53,7 @@ export default function Registration() {
                 <>
                     <Error
                         text={
-                            response?.success === false
+                            response?.success === false && !submitting
                                 ? getResponseMessage(
                                       response.message,
                                       t("serverError"),
@@ -59,7 +61,12 @@ export default function Registration() {
                                 : undefined
                         }
                     />
-                    <Form method="post">
+                    <Form
+                        method="post"
+                        onSubmit={(e) => {
+                            if (submitting) e.preventDefault()
+                        }}
+                    >
                         <BsForm.Group controlId="basicFormUsername">
                             <BsForm.Label>{t("username")}</BsForm.Label>
                             <BsForm.Control
@@ -103,6 +110,9 @@ export default function Registration() {
                         <Button
                             variant="primary"
                             type="submit"
+                            // not disabled while submitting, that would drop the focus
+                            className={submitting ? "disabled" : undefined}
+                            aria-disabled={submitting}
                             disabled={
                                 !altchaVerified ||
                                 username.length === 0 ||
