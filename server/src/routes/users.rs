@@ -645,12 +645,10 @@ fn without_session(tokens: Vec<Token>, token: &str) -> Vec<Token> {
 
     tokens
         .into_iter()
-        .filter(|t| match session {
-            Some(_) => t.session != session,
-            // Tokens from before sessions were introduced cannot be told apart, and the older
-            // ones of this device would still be accepted. So all of them have to go.
-            None => t.session.is_some(),
-        })
+        // Tokens from before sessions were introduced cannot be told apart, and the older ones
+        // of this device would still be accepted, also after the one in use got its session
+        // by being renewed. So all of them have to go with every logout.
+        .filter(|t| t.session.is_some() && t.session != session)
         .collect::<_>()
 }
 
@@ -858,10 +856,26 @@ mod tests {
             token("legacy", None, Duration::minutes(30)),
         ];
 
+        assert_eq!(names(&without_session(tokens, "here")), vec!["there"]);
+    }
+
+    #[test]
+    fn logout_drops_the_old_tokens_a_renewal_left_behind() {
+        // what the server stored before sessions were introduced: the token before the
+        // current one, and the current one
+        let mut u = user(vec![
+            token("before", None, Duration::hours(-2)),
+            token("current", None, Duration::hours(-1)),
+        ]);
+
+        let (new, _) = continue_session(&mut u, "current");
+
         assert_eq!(
-            names(&without_session(tokens, "here")),
-            vec!["there", "legacy"]
+            names(&u.tokens),
+            vec!["before", "current", new.token.as_str()]
         );
+        // "before" could still be renewed by whoever has a copy of it
+        assert!(without_session(u.tokens, &new.token).is_empty());
     }
 
     #[test]
