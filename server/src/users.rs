@@ -32,6 +32,10 @@ pub struct UserRegistrationPayload {
 pub struct UserLoginPayload {
     pub username: String,
     pub password: String,
+    /// The solution of a captcha from GET /altcha. Only needed after the server answered
+    /// with status 403 and captcha_required, which it does after lots of failed logins for the account.
+    #[serde(default)]
+    pub altcha_token: Option<String>,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug, Serialize, Deserialize, JsonSchema, Hash)]

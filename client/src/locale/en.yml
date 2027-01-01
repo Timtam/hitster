@@ -167,6 +167,8 @@ loggedInAs: Logged in as {{username}}
 login: Login
 loginBlocked_one: Too many failed logins. Please try again in one minute.
 loginBlocked_other: Too many failed logins. Please try again in {{count}} minutes.
+loginCaptchaRequired: There were too many failed logins for this account. Your browser is solving a captcha automatically now. This takes a moment, then you can log in again.
+loginCaptchaSolved: The captcha is solved. You can log in now.
 logout: Logout
 logoutFailed: Logging out failed, you are still logged in. Please try again.
 mainMenu: Main menu

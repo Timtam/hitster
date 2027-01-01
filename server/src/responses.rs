@@ -1266,6 +1266,8 @@ pub struct UserLoginError {
     /// the number of seconds until the next attempt is possible, only present with status 429
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retry_after: Option<u64>,
+    /// whether the login needs to be repeated with the solution of a captcha, only true with status 403
+    pub captcha_required: bool,
     #[serde(skip)]
     pub http_status_code: u16,
 }
@@ -1279,6 +1281,19 @@ impl OpenApiResponderInner for UserLoginError {
                 description: "\
                 # [401 Unauthorized](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401)\n\
                 The user credentials are invalid.\
+                "
+                .to_string(),
+                ..Default::default()
+            }),
+        );
+        responses.insert(
+            "403".to_string(),
+            RefOr::Object(OpenApiResponse {
+                description: "\
+                # [403 Forbidden](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403)\n\
+                There were too many failed logins for this account, so logging in takes a captcha for now. \
+                Get a challenge from GET /altcha and repeat the request with its solution as altcha_token. \
+                Every solution is only accepted once.\
                 "
                 .to_string(),
                 ..Default::default()

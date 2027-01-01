@@ -5,7 +5,7 @@ use crate::{
         GetUserError, MessageResponse, RegisterUserError, UserLoginError, UserLogoutError,
         UserStatsResponse, UsersResponse,
     },
-    routes::captcha::verify_captcha,
+    routes::captcha::{captcha_enabled, verify_captcha},
     services::ServiceStore,
     users::{
         UserAuthenticator, UserCookie, UserLoginPayload, UserPayload, UserRegistrationPayload,
@@ -412,6 +412,8 @@ pub async fn get_stats(
 /// * a public one that contains user id, validity information and the user's permissions
 ///
 /// After 10 failed logins for an account within 15 minutes, the address they came from has to wait.
+/// After 100 failed logins for an account within 15 minutes, no matter where they came from,
+/// logging in takes the solution of a captcha, provided that the server is configured to offer captchas.
 
 #[openapi(tag = "Users")]
 #[post("/users/login", format = "json", data = "<credentials>")]
@@ -425,13 +427,32 @@ pub async fn login(
     address: ClientAddress,
 ) -> Result<Json<UserPayload>, UserLoginError> {
     // before looking at the account, so the answer doesn't tell whether it exists
-    if let Attempt::Blocked(wait) = limiter.try_attempt(address.0, &credentials.username) {
-        return Err(UserLoginError {
-            message: "too many failed logins, please try again later".into(),
-            // rounded up, the attempt right after would still be too early otherwise
-            retry_after: Some((wait.as_secs() + u64::from(wait.subsec_nanos() > 0)).max(1)),
-            http_status_code: 429,
-        });
+    match limiter.try_attempt(address.0, &credentials.username, || {
+        // without a key there are no captchas, and nobody must be locked out because of that
+        !captcha_enabled()
+            || credentials
+                .altcha_token
+                .as_deref()
+                .is_some_and(verify_captcha)
+    }) {
+        Attempt::Allowed => {}
+        Attempt::Blocked(wait) => {
+            return Err(UserLoginError {
+                message: "too many failed logins, please try again later".into(),
+                // rounded up, the attempt right after would still be too early otherwise
+                retry_after: Some((wait.as_secs() + u64::from(wait.subsec_nanos() > 0)).max(1)),
+                captcha_required: false,
+                http_status_code: 429,
+            });
+        }
+        Attempt::CaptchaRequired => {
+            return Err(UserLoginError {
+                message: "too many failed logins for this account, a captcha is required".into(),
+                retry_after: None,
+                captcha_required: true,
+                http_status_code: 403,
+            });
+        }
     }
 
     let u = serv
@@ -473,6 +494,7 @@ pub async fn login(
             return Err(UserLoginError {
                 message: "incorrect user credentials".into(),
                 retry_after: None,
+                captcha_required: false,
                 http_status_code: 401,
             });
         }
@@ -515,6 +537,7 @@ pub async fn login(
             return Err(UserLoginError {
                 message: "incorrect user credentials".into(),
                 retry_after: None,
+                captcha_required: false,
                 http_status_code: 401,
             });
         }
@@ -523,6 +546,7 @@ pub async fn login(
     Err(UserLoginError {
         message: "incorrect user credentials".into(),
         retry_after: None,
+        captcha_required: false,
         http_status_code: 401,
     })
 }

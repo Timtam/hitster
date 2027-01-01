@@ -6,6 +6,11 @@ use rocket::{http::Status, serde::json::Json};
 use std::{env, sync::OnceLock, time::Duration};
 use timed_set::TimedSet;
 
+/// whether the server is able to create and verify captchas at all
+pub fn captcha_enabled() -> bool {
+    env::var("ALTCHA_KEY").is_ok_and(|key| !key.is_empty())
+}
+
 pub fn verify_captcha(payload: &str) -> bool {
     static TOKENS: OnceLock<RwLock<TimedSet<String>>> = OnceLock::new();
 
