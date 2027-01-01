@@ -270,12 +270,14 @@ pub async fn get_hit_audio(
         http_status_code: 404,
     })?;
 
-    AudioFile::open(&hit.file(), range)
+    let not_found = || GetHitError {
+        message: "hit file couldn't be found".into(),
+        http_status_code: 404,
+    };
+
+    AudioFile::open(&hit.file().ok_or_else(not_found)?, range)
         .await
-        .map_err(|_| GetHitError {
-            message: "hit file couldn't be found".into(),
-            http_status_code: 404,
-        })
+        .map_err(|_| not_found())
 }
 
 /// # Get statistics for a hit

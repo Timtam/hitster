@@ -85,16 +85,20 @@ mod hitster_core {
             env::var("DOWNLOAD_DIRECTORY").unwrap_or("./hits".to_string())
         }
 
-        pub fn file(&self) -> PathBuf {
-            Path::new(&Hit::download_dir()).join(format!(
-                "{}_{}.mp3",
-                self.yt_id.as_str(),
-                self.playback_offset
-            ))
+        /// Where the audio of the hit is stored. A hit with an invalid ID doesn't have a file,
+        /// because its ID could lead anywhere if it became part of a path.
+        pub fn file(&self) -> Option<PathBuf> {
+            is_valid_yt_id(&self.yt_id).then(|| {
+                Path::new(&Hit::download_dir()).join(format!(
+                    "{}_{}.mp3",
+                    self.yt_id.as_str(),
+                    self.playback_offset
+                ))
+            })
         }
 
         pub fn exists(&self) -> bool {
-            self.file().is_file()
+            self.file().is_some_and(|file| file.is_file())
         }
     }
 
@@ -388,7 +392,35 @@ pub use hitster_core::{
 
 #[cfg(test)]
 mod tests {
-    use super::is_valid_yt_id;
+    use super::{Hit, is_valid_yt_id};
+    use time::OffsetDateTime;
+    use uuid::Uuid;
+
+    #[test]
+    fn only_hits_with_a_valid_id_have_a_file() {
+        let mut hit = Hit {
+            artist: "".into(),
+            title: "".into(),
+            belongs_to: "".into(),
+            year: 2000,
+            packs: vec![],
+            playback_offset: 7,
+            id: Uuid::nil(),
+            yt_id: "dQw4w9WgXcQ".into(),
+            last_modified: OffsetDateTime::UNIX_EPOCH,
+            downloaded: false,
+        };
+
+        assert!(
+            hit.file()
+                .is_some_and(|file| file.ends_with("dQw4w9WgXcQ_7.mp3"))
+        );
+
+        hit.yt_id = "../../../ab".into();
+
+        assert_eq!(hit.file(), None);
+        assert!(!hit.exists());
+    }
 
     #[test]
     fn accepts_youtube_ids() {

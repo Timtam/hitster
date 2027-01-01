@@ -491,10 +491,15 @@ pub async fn hit(
     );
 
     if let Ok(hit) = hit {
-        return AudioFile::open(&hit.file(), range).await.or(Err(HitError {
+        let not_found = HitError {
             message: "hit file couldn't be found".into(),
             http_status_code: 404,
-        }));
+        };
+        let Some(file) = hit.file() else {
+            return Err(not_found);
+        };
+
+        return AudioFile::open(&file, range).await.or(Err(not_found));
     }
 
     Err(hit.err().unwrap())
