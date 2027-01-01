@@ -160,10 +160,16 @@ export default function Hit() {
                 <>
                     <Button
                         onClick={() => {
-                            setEditingHit(deepcopy(hit))
-                            setYoutubeUrl(
-                                `https://www.youtube.com/watch?v=${hit.yt_id}`,
-                            )
+                            const url = `https://www.youtube.com/watch?v=${hit.yt_id}`
+                            // A stored ID might be more than an ID. What gets saved has to
+                            // be what the address below stands for, like after typing it.
+                            const match = RE_YOUTUBE.exec(url)
+
+                            setEditingHit({
+                                ...deepcopy(hit),
+                                yt_id: match !== null ? match[1] : hit.yt_id,
+                            })
+                            setYoutubeUrl(url)
                             setEditing(true)
                         }}
                     >
