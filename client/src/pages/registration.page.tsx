@@ -114,7 +114,7 @@ export default function Registration() {
                             aria-disabled={submitting}
                             disabled={
                                 !altchaVerified ||
-                                username.length === 0 ||
+                                username.trim().length === 0 ||
                                 password.length === 0 ||
                                 password !== passwordRepetition
                             }
