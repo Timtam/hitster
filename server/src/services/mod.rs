@@ -6,6 +6,7 @@ mod users;
 pub use games::GameService;
 pub use hits::HitService;
 use parking_lot::{MappedMutexGuard, Mutex, MutexGuard};
+use rocket::tokio::sync::{Mutex as AsyncMutex, MutexGuard as AsyncMutexGuard};
 pub use stats::{StatsService, StatsServiceFairing};
 use std::{default::Default, sync::Arc};
 pub use users::UserService;
@@ -38,9 +39,23 @@ pub struct ServiceStoreData {
 
 pub struct ServiceStore {
     data: Mutex<ServiceStoreData>,
+    token_changes: AsyncMutex<()>,
 }
 
 impl ServiceStore {
+    /// Wait for the turn to change the tokens of a user.
+    ///
+    /// Logging in, logging out, renewing a token and tidying up all read the tokens of a user,
+    /// change them and store them again, in memory and in the database. They have to hold
+    /// this from reading to storing. Otherwise two requests for one account store their lists
+    /// over each other, and a session that just ended is back or one that just started is gone.
+    ///
+    /// A request must not ask for it twice, and needs its database connection before asking:
+    /// waiting for a connection while holding this could block everybody.
+    pub async fn token_changes(&self) -> AsyncMutexGuard<'_, ()> {
+        self.token_changes.lock().await
+    }
+
     pub fn hit_service(&self) -> ServiceHandle<HitService> {
         let mut data = self.data.lock();
 
@@ -93,6 +108,7 @@ impl Default for ServiceStore {
     fn default() -> Self {
         Self {
             data: Mutex::new(ServiceStoreData::default()),
+            token_changes: AsyncMutex::new(()),
         }
     }
 }

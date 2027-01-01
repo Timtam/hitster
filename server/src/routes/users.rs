@@ -121,6 +121,35 @@ fn continue_session(user: &mut User, token: &str) -> (Token, bool) {
     (new, true)
 }
 
+/// The tokens of a user as they are right now, for whoever holds `token_changes`.
+///
+/// A copy from before waiting for the turn might be outdated: another device of the account
+/// may have logged in or out or renewed its token in the meantime.
+async fn current_tokens(
+    user: &User,
+    svc: &ServiceStore,
+    db: &mut Connection<HitsterConfig>,
+) -> Option<Vec<Token>> {
+    let cached = svc.user_service().lock().get_by_id(user.id);
+
+    if let Some(cached) = cached {
+        return Some(cached.tokens);
+    }
+
+    if user.r#virtual {
+        // guests only exist in memory
+        return None;
+    }
+
+    sqlx::query_as::<_, User>("SELECT * FROM users WHERE id = ?")
+        .bind(user.id)
+        .fetch_optional(&mut ***db)
+        .await
+        .ok()
+        .flatten()
+        .map(|stored| stored.tokens)
+}
+
 fn set_cookies(user: &User, token: &Token, cookies: &CookieJar<'_>) {
     let mut uc = UserCookie::from(user);
 
@@ -141,6 +170,10 @@ async fn handle_existing_token(
     cookies: &CookieJar<'_>,
     mut db: Connection<HitsterConfig>,
 ) -> User {
+    // Also makes requests with the same expired token wait for each other, so the second one
+    // finds the token the first one created instead of creating another one.
+    let _token_changes = svc.token_changes().await;
+
     let u = svc
         .user_service()
         .lock()
@@ -263,6 +296,9 @@ async fn handle_existing_token(
                 // token expired, but can still be refreshed
                 let (t, changed) = continue_session(&mut u, token);
 
+                // into memory first, that is where the next request looks for the new token
+                svc.user_service().lock().add(u.clone());
+
                 if changed {
                     let _ = sqlx::query("UPDATE users SET tokens = ? WHERE id = ?")
                         .bind(serde_json::to_string(&u.tokens).unwrap())
@@ -272,8 +308,6 @@ async fn handle_existing_token(
 
                     rocket::debug!("new token {} generated", t.token);
                 }
-
-                svc.user_service().lock().add(u.clone());
 
                 set_cookies(&u, &t, cookies);
                 return u;
@@ -465,6 +499,13 @@ pub async fn login(
         if password_matches(&u, &credentials.password) {
             limiter.succeeded(address.0, &credentials.username);
 
+            // only now, checking a password takes long
+            let _token_changes = serv.token_changes().await;
+
+            if let Some(tokens) = current_tokens(&u, serv, &mut db).await {
+                u.tokens = tokens;
+            }
+
             // every login is a session of its own
             let t = new_token(Uuid::new_v4());
 
@@ -511,6 +552,13 @@ pub async fn login(
     {
         if password_matches(&u, &credentials.password) {
             limiter.succeeded(address.0, &credentials.username);
+
+            // only now, checking a password takes long
+            let _token_changes = serv.token_changes().await;
+
+            if let Some(tokens) = current_tokens(&u, serv, &mut db).await {
+                u.tokens = tokens;
+            }
 
             // every login is a session of its own
             let t = new_token(Uuid::new_v4());
@@ -671,6 +719,25 @@ pub async fn logout(
         .get_private("id")
         .map(|c| c.value().to_string())
         .unwrap_or_default();
+
+    let _token_changes = serv.token_changes().await;
+
+    // the tokens were looked up before it was the turn of this request
+    match current_tokens(&user, serv, &mut db).await {
+        Some(tokens) => user.tokens = tokens,
+        None if user.r#virtual => {}
+        None => {
+            rocket::warn!(
+                "Failed to end a session of user {}: its tokens cannot be read",
+                user.id
+            );
+
+            return Err(UserLogoutError {
+                message: "error while ending the session".into(),
+                http_status_code: 500,
+            });
+        }
+    }
 
     user.tokens = without_session(user.tokens, &token);
 

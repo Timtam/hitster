@@ -135,6 +135,10 @@ impl<'r> FromRequest<'r> for UserAuthenticator {
             }
 
             let name = user.name.as_str();
+            // The user gets into memory with the tokens found here, which must not happen
+            // while somebody else is changing them.
+            let _token_changes = serv.token_changes().await;
+
             return sqlx::query_as::<_, User>("SELECT * FROM users WHERE name = ?")
                 .bind(name)
                 .fetch_optional(&mut **db)
@@ -233,9 +237,8 @@ impl Fairing for UserCleanupService {
                 if let Some(updated) = users.get_by_id(user.id)
                     && !updated.r#virtual
                     && before_tokens != updated.tokens
-                    && let Ok(tokens_json) = serde_json::to_string(&updated.tokens)
                 {
-                    token_updates.push((updated.id, tokens_json));
+                    token_updates.push(updated.id);
                 }
                 if logged_off {
                     for game in games.get_all(Some(user)).iter() {
@@ -254,14 +257,43 @@ impl Fairing for UserCleanupService {
             }
         }
 
-        let mut db = req.guard::<Connection<HitsterConfig>>().await.unwrap();
+        if token_updates.is_empty() {
+            return;
+        }
 
-        for (id, tokens_json) in token_updates {
-            let _ = sqlx::query("UPDATE users SET tokens = ? WHERE id = ?")
-                .bind(tokens_json)
-                .bind(id)
-                .execute(&mut **db)
-                .await;
+        let svc = req.guard::<&State<ServiceStore>>().await.unwrap();
+        let mut db = req.guard::<Connection<HitsterConfig>>().await.unwrap();
+        let _token_changes = svc.token_changes().await;
+        let now = OffsetDateTime::now_utc();
+
+        for id in token_updates {
+            // Not the tokens from above: a login, a renewal or a logout might have stored
+            // others while this request was waiting for its turn.
+            let cached = svc.user_service().lock().get_by_id(id);
+            let tokens = match cached {
+                Some(user) => user.tokens,
+                // not in memory anymore, so tidy up what the database has
+                None => match sqlx::query_as::<_, User>("SELECT * FROM users WHERE id = ?")
+                    .bind(id)
+                    .fetch_optional(&mut **db)
+                    .await
+                {
+                    Ok(Some(user)) => user
+                        .tokens
+                        .into_iter()
+                        .filter(|t| t.refresh_time > now)
+                        .collect::<Vec<_>>(),
+                    _ => continue,
+                },
+            };
+
+            if let Ok(tokens_json) = serde_json::to_string(&tokens) {
+                let _ = sqlx::query("UPDATE users SET tokens = ? WHERE id = ?")
+                    .bind(tokens_json)
+                    .bind(id)
+                    .execute(&mut **db)
+                    .await;
+            }
         }
     }
 }
