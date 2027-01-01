@@ -1,6 +1,6 @@
 use crate::{GlobalEvent, HitsterConfig, services::ServiceStore};
 use async_process::Command;
-use hitster_core::{Hit, HitId, HitIssue, HitIssueType, HitsterData, Pack};
+use hitster_core::{Hit, HitId, HitIssue, HitIssueType, HitsterData, Pack, is_valid_yt_id};
 use rocket::{
     Orbit, Rocket,
     fairing::{Fairing, Info, Kind},
@@ -286,6 +286,7 @@ pub struct DownloadHitData {
 
 const UNAVAILABLE_ISSUE_MESSAGE: &str = "youtube video is unavailable";
 const DOWNLOAD_FAILED_ISSUE_MESSAGE: &str = "hit failed to download";
+const INVALID_YT_ID_ISSUE_MESSAGE: &str = "youtube id is invalid";
 
 #[derive(Default)]
 pub struct HitDownloadService {}
@@ -635,6 +636,22 @@ async fn clear_download_failed_issue(
     clear_auto_issue(db, event_sender, hit_id, DOWNLOAD_FAILED_ISSUE_MESSAGE).await;
 }
 
+async fn upsert_invalid_id_issue(
+    db: &sqlx::SqlitePool,
+    event_sender: &Sender<GlobalEvent>,
+    hit_id: Uuid,
+) {
+    upsert_auto_issue(db, event_sender, hit_id, INVALID_YT_ID_ISSUE_MESSAGE).await;
+}
+
+async fn clear_invalid_id_issue(
+    db: &sqlx::SqlitePool,
+    event_sender: &Sender<GlobalEvent>,
+    hit_id: Uuid,
+) {
+    clear_auto_issue(db, event_sender, hit_id, INVALID_YT_ID_ISSUE_MESSAGE).await;
+}
+
 #[rocket::async_trait]
 impl Fairing for HitDownloadService {
     fn info(&self) -> Info {
@@ -823,6 +840,17 @@ FROM hits_packs WHERE marked_for_deletion = ?"#,
                         },
                     };
 
+                    // The ID might have been saved before IDs were validated.
+                    // It must not reach the downloader, so report it instead of checking it.
+                    if !is_valid_yt_id(&hit.yt_id) {
+                        rocket::warn!(
+                            "Skipping the availability check of hit {id}, its YouTube ID is invalid",
+                            id = hit.id
+                        );
+                        upsert_invalid_id_issue(&db, event_sender.as_ref(), hit.id).await;
+                        continue;
+                    }
+
                     {
                         let mut guard = in_flight.lock().await;
                         if !guard.insert(hit.id) {
@@ -887,6 +915,35 @@ FROM hits_packs WHERE marked_for_deletion = ?"#,
                             Err(RecvError::Lagged(_)) => continue,
                         },
                     };
+
+                    // The ID might have been saved before IDs were validated. It would end up in
+                    // file names and at the downloader, so report the hit instead of loading it.
+                    if !is_valid_yt_id(&hit.yt_id) {
+                        rocket::warn!(
+                            "Skipping the download of hit {id}, its YouTube ID is invalid",
+                            id = hit.id
+                        );
+                        upsert_invalid_id_issue(&db, event_sender.as_ref(), hit.id).await;
+                        // this might have been the last hit in the queue
+                        hit_service.lock().set_downloading(!dl_sender.is_empty());
+                        let available = hit_service
+                            .lock()
+                            .get_hits()
+                            .iter()
+                            .filter(|h| h.downloaded)
+                            .count();
+                        let downloading = hit_service.lock().downloading();
+                        let processing = hit_service.lock().processing();
+                        let _ = event_sender.send(GlobalEvent::ProcessHits {
+                            available,
+                            downloading,
+                            processing,
+                        });
+                        continue;
+                    }
+
+                    // the ID got corrected
+                    clear_invalid_id_issue(&db, event_sender.as_ref(), hit.id).await;
 
                     hit_service.lock().set_downloading(true);
                     let available = hit_service
