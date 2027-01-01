@@ -57,13 +57,18 @@ export default function Registration() {
         }
     }, [])
 
-    // the hint shows up without moving the focus, so say it as well
+    // The hint shows up without moving the focus, so say it as well.
+    // Once is enough, changing the language must not repeat it.
+    const announced = useRef(false)
+
     useEffect(() => {
-        if (available === false)
+        if (available === false && !announced.current) {
+            announced.current = true
             EventManager.publish(Events.notification, {
                 text: t("registrationDisabled"),
                 toast: false,
             } satisfies NotificationData)
+        }
     }, [available, t])
 
     useEffect(() => {
