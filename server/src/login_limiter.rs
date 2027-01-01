@@ -173,6 +173,8 @@ impl LoginLimiter {
     /// An address has two of them: for this account, and for all accounts together.
     fn keys(&self, address: Option<IpAddr>, username: &str) -> (Option<[Key; 2]>, Key) {
         let address = address.map(|address| match address.to_canonical() {
+            // 64:ff9b::/96 carries the IPv4 address of a single client (NAT64)
+            IpAddr::V6(ip) if ip.segments()[..6] == [0x64, 0xff9b, 0, 0, 0, 0] => ip.into(),
             // a single IPv6 user usually owns an entire /64 network
             IpAddr::V6(ip) => Ipv6Addr::from_bits(ip.to_bits() & (u128::MAX << 64)).into(),
             ip => ip,
@@ -266,6 +268,9 @@ fn identifies_a_client(address: IpAddr) -> bool {
             !(ip.is_unspecified()
                 || ip.is_loopback()
                 || ip.is_private()
+                // 100.64.0.0/10, which providers use within their own networks and which
+                // never shows up on the internet
+                || (ip.octets()[0] == 100 && ip.octets()[1] & 0xc0 == 64)
                 || ip.is_link_local()
                 || ip.is_broadcast())
         }
@@ -789,8 +794,34 @@ mod tests {
     }
 
     #[test]
+    fn tells_clients_behind_a_translator_apart() {
+        let limiter = LoginLimiter::default();
+        let now = Instant::now();
+
+        // IPv4 clients that reach the server through NAT64 share their first 96 bits
+        for _ in 0..MAX_PER_ADDRESS {
+            limiter.try_attempt_at(ip("64:ff9b::198.51.100.1"), "admin", unasked, now);
+        }
+
+        assert!(matches!(
+            limiter.try_attempt_at(ip("64:ff9b::198.51.100.1"), "admin", unasked, now),
+            Attempt::Blocked(_)
+        ));
+        assert_eq!(
+            limiter.try_attempt_at(ip("64:ff9b::203.0.113.77"), "admin", unasked, now),
+            Attempt::Allowed
+        );
+    }
+
+    #[test]
     fn only_trusts_addresses_that_stand_for_a_client() {
-        for address in ["203.0.113.1", "8.8.8.8", "100.64.0.1", "2001:db8::1"] {
+        for address in [
+            "203.0.113.1",
+            "8.8.8.8",
+            "100.63.255.255",
+            "100.128.0.1",
+            "2001:db8::1",
+        ] {
             assert!(identifies_a_client(address.parse().unwrap()), "{address}");
         }
 
@@ -800,6 +831,8 @@ mod tests {
             "10.0.0.1",
             "172.17.0.1",
             "192.168.1.1",
+            "100.64.0.1",
+            "100.127.255.255",
             "169.254.1.1",
             "255.255.255.255",
             "::",
@@ -808,6 +841,7 @@ mod tests {
             "fe80::1",
             "::ffff:127.0.0.1",
             "::ffff:192.168.1.1",
+            "::ffff:100.64.0.1",
         ] {
             assert!(!identifies_a_client(address.parse().unwrap()), "{address}");
         }
