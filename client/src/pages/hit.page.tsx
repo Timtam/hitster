@@ -372,7 +372,7 @@ export default function Hit() {
                                   .map((p) => (
                                       <li key={`pack-${p.id}`}>
                                           <Link
-                                              to={`/hits/?pack=${p.id}`}
+                                              to={`/hits/?packs=${p.id}`}
                                           >{`${p.name}`}</Link>
                                       </li>
                                   ))}
