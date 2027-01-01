@@ -16,6 +16,9 @@ export default class GameService {
         })
 
         if (res.status == 200) return Game.parse(await res.json())
+        // only a missing game is an expected answer, everything else is an error
+        if (res.status !== 404)
+            throw { message: "internal api error", status: res.status }
     }
 
     async getPlayer(
