@@ -1,6 +1,6 @@
 import { Helmet } from "@dr.pogodin/react-helmet"
 import EventManager from "@lomray/event-manager"
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useRef, useState } from "react"
 import Button from "react-bootstrap/Button"
 import BsForm from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
@@ -37,6 +37,10 @@ function getLoginRefusal(body: string): {
     return { retryAfter: null, captchaRequired: false }
 }
 
+/** the element of the captcha, which only knows its own functions once its code is loaded */
+type CaptchaWidget = HTMLElement &
+    Partial<Pick<AltchaWidgetMethods, "getState" | "verify">>
+
 export default function Login() {
     const response = useActionData() as LoginFailure | undefined
     // the answer of the previous attempt is outdated while a new one is on its way
@@ -50,8 +54,10 @@ export default function Login() {
     const refusal =
         response?.success === false ? getLoginRefusal(response.message) : null
     // A solution is only accepted once, so an attempt that came with one needs a new one as well.
+    // Not while this address has to wait: the server doesn't even look at a captcha then.
     const needsCaptcha =
         refusal !== null &&
+        refusal.retryAfter === null &&
         (refusal.captchaRequired || response?.usedCaptcha === true)
     // every answer gets a captcha of its own
     const captcha = needsCaptcha ? (response?.attempt ?? null) : null
@@ -65,12 +71,39 @@ export default function Login() {
         if (!submitting) submitted.current = false
     }, [response, submitting])
 
+    // What was said about the captcha last. The button starts and stops working without
+    // anything visible moving to it, but nothing has to be said twice in a row: the widget
+    // replaces its solution every few minutes.
+    const said = useRef<"solved" | "failed" | null>(null)
+    const say = useCallback(
+        (what: "solved" | "failed") => {
+            if (said.current === what) return
+
+            said.current = what
+            EventManager.publish(Events.notification, {
+                text: t(
+                    what === "solved"
+                        ? "loginCaptchaSolved"
+                        : "loginCaptchaFailed",
+                ),
+                toast: false,
+            } satisfies NotificationData)
+        },
+        [t],
+    )
+
     useEffect(() => {
-        if (captcha !== null) void import("altcha")
+        // a new captcha
+        said.current = null
     }, [captcha])
 
+    useEffect(() => {
+        if (captcha !== null) import("altcha").catch(() => say("failed"))
+    }, [captcha, say])
+
     // the widget only takes this kind of reference
-    const widget = useRef<HTMLElement | null>(null)
+    const widget = useRef<CaptchaWidget | null>(null)
+    const button = useRef<HTMLButtonElement | null>(null)
 
     useEffect(() => {
         const element = widget.current
@@ -78,21 +111,20 @@ export default function Login() {
         if (captcha === null || element === null) return
 
         const onStateChange = (e: Event) => {
+            const state: unknown = (e as CustomEvent).detail?.state
+
             // the solution expires, so follow every change
-            if ((e as CustomEvent).detail?.state === "verified") {
-                setSolved(captcha)
-                // the button works again without anything visible moving to it
-                EventManager.publish(Events.notification, {
-                    text: t("loginCaptchaSolved"),
-                    toast: false,
-                } satisfies NotificationData)
-            } else setSolved(null)
+            setSolved(state === "verified" ? captcha : null)
+
+            if (state === "verified") say("solved")
+            // the widget gives up without saying so and doesn't try again on its own
+            else if (state === "error" || state === "expired") say("failed")
         }
 
         element.addEventListener("statechange", onStateChange)
 
         return () => element.removeEventListener("statechange", onStateChange)
-    }, [captcha, t])
+    }, [captcha, say])
 
     return (
         <>
@@ -117,9 +149,37 @@ export default function Login() {
             />
             <Form
                 method="post"
+                // The page decides itself when the form may be sent. The browser would stop at
+                // the checkbox of the captcha otherwise, move the focus there, and the widget
+                // would answer with a dialog.
+                noValidate
                 onSubmit={(e) => {
-                    if (waiting || submitted.current) e.preventDefault()
-                    else submitted.current = true
+                    if (waiting || submitted.current) {
+                        e.preventDefault()
+
+                        if (submitting || captcha === null) return
+
+                        // a captcha that isn't being solved gets another try
+                        const state = widget.current?.getState?.()
+
+                        if (state === undefined) {
+                            // the code of the widget didn't even arrive
+                            said.current = null
+                            import("altcha").catch(() => say("failed"))
+                        } else if (
+                            state !== "verifying" &&
+                            state !== "verified"
+                        ) {
+                            said.current = null
+                            void widget.current?.verify?.()
+                        }
+                    } else {
+                        submitted.current = true
+
+                        // the answer replaces the captcha, the focus must not disappear with it
+                        if (widget.current?.contains(document.activeElement))
+                            button.current?.focus()
+                    }
                 }}
             >
                 <BsForm.Group controlId="basicFormUsername">
@@ -155,6 +215,7 @@ export default function Login() {
                     </Fragment>
                 ) : null}
                 <Button
+                    ref={button}
                     variant="primary"
                     type="submit"
                     // not disabled while waiting, that would drop the focus

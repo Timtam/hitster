@@ -170,6 +170,7 @@ loggedInAs: Angemeldet als {{username}}
 login: Anmelden
 loginBlocked_one: Zu viele fehlgeschlagene Anmeldungen. Bitte versuche es in einer Minute erneut.
 loginBlocked_other: Zu viele fehlgeschlagene Anmeldungen. Bitte versuche es in {{count}} Minuten erneut.
+loginCaptchaFailed: Das Captcha konnte nicht gelöst werden. Drücke auf Anmelden, um es erneut zu versuchen. Falls das nicht hilft, lade die Seite neu.
 loginCaptchaRequired: Für dieses Konto gab es zu viele fehlgeschlagene Anmeldungen. Dein Browser löst jetzt automatisch ein Captcha. Das dauert einen Moment, danach kannst du dich erneut anmelden.
 loginCaptchaSolved: Das Captcha ist gelöst. Du kannst dich jetzt anmelden.
 logout: Abmelden
