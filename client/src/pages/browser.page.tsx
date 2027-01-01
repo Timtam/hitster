@@ -274,10 +274,9 @@ export default function Browser() {
         ],
     )
 
-    const getPageCount = useCallback(
-        () =>
-            Math.floor(hitResults.total / PAGE_SIZE) +
-            (hitResults.total % PAGE_SIZE > 0 ? 1 : 0),
+    // there is always a first page, even without any results
+    const pageCount = useMemo(
+        () => Math.max(1, Math.ceil(hitResults.total / PAGE_SIZE)),
         [hitResults.total],
     )
 
@@ -863,50 +862,49 @@ export default function Browser() {
                         >
                             {t("previous")}
                         </Pagination.Item>
-                        {Array.from(
-                            { length: getPageCount() },
-                            (_, i) => i,
-                        ).flatMap((i) => {
-                            const pages = []
+                        {Array.from({ length: pageCount }, (_, i) => i).flatMap(
+                            (i) => {
+                                const pages = []
 
-                            if (
-                                (i < page + PAGE_RANGE &&
-                                    i >= page - PAGE_RANGE - 1) ||
-                                PAGE_SKIPS.includes(Math.abs(i - page + 1))
-                            )
-                                pages.push(
-                                    <Pagination.Item
-                                        key={`page-${i + 1}`}
-                                        active={i + 1 === page}
-                                        activeLabel={t("current")}
-                                        onClick={() => {
-                                            updateSearchParams((params) => {
-                                                params.set("p", `${i + 1}`)
-                                            })
-                                        }}
-                                    >
-                                        {i + 1}
-                                    </Pagination.Item>,
+                                if (
+                                    (i < page + PAGE_RANGE &&
+                                        i >= page - PAGE_RANGE - 1) ||
+                                    PAGE_SKIPS.includes(Math.abs(i - page + 1))
                                 )
+                                    pages.push(
+                                        <Pagination.Item
+                                            key={`page-${i + 1}`}
+                                            active={i + 1 === page}
+                                            activeLabel={t("current")}
+                                            onClick={() => {
+                                                updateSearchParams((params) => {
+                                                    params.set("p", `${i + 1}`)
+                                                })
+                                            }}
+                                        >
+                                            {i + 1}
+                                        </Pagination.Item>,
+                                    )
 
-                            if (
-                                i === page + PAGE_RANGE - 1 ||
-                                PAGE_SKIPS.includes(Math.abs(i - page + 1))
-                            )
-                                pages.push(
-                                    <Pagination.Item
-                                        as="div"
-                                        key={`page-div-${i + 1}`}
-                                    >
-                                        ...
-                                    </Pagination.Item>,
+                                if (
+                                    i === page + PAGE_RANGE - 1 ||
+                                    PAGE_SKIPS.includes(Math.abs(i - page + 1))
                                 )
+                                    pages.push(
+                                        <Pagination.Item
+                                            as="div"
+                                            key={`page-div-${i + 1}`}
+                                        >
+                                            ...
+                                        </Pagination.Item>,
+                                    )
 
-                            return pages
-                        })}
+                                return pages
+                            },
+                        )}
                         <Pagination.Item
                             key="page-next"
-                            disabled={page === getPageCount()}
+                            disabled={page >= pageCount}
                             onClick={() => {
                                 updateSearchParams((params) => {
                                     params.set("p", `${page + 1}`)
@@ -917,10 +915,10 @@ export default function Browser() {
                         </Pagination.Item>
                         <Pagination.Item
                             key="page-last"
-                            disabled={page === getPageCount()}
+                            disabled={page >= pageCount}
                             onClick={() => {
                                 updateSearchParams((params) => {
-                                    params.set("p", `${getPageCount()}`)
+                                    params.set("p", `${pageCount}`)
                                 })
                             }}
                         >
