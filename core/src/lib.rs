@@ -23,6 +23,15 @@ mod hitster_core {
         deunicoded.to_lowercase()
     }
 
+    /// The ID ends up in file names and in the address handed to the downloader,
+    /// so anything that doesn't look like a YouTube ID must be rejected.
+    pub fn is_valid_yt_id(yt_id: &str) -> bool {
+        yt_id.len() == 11
+            && yt_id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    }
+
     #[derive(Clone, Eq, Debug, Serialize, Deserialize)]
     pub struct Hit {
         pub artist: String,
@@ -374,5 +383,5 @@ mod hitster_core {
 
 pub use hitster_core::{
     Hit, HitId, HitIssue, HitIssueType, HitsterData, HitsterFileFormat, Pack, Permissions, Token,
-    User,
+    User, is_valid_yt_id,
 };

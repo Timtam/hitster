@@ -15,7 +15,9 @@ use crate::{
     services::ServiceStore,
     users::UserAuthenticator,
 };
-use hitster_core::{Hit, HitId, HitIssue, HitIssueType, HitsterData, Pack, Permissions};
+use hitster_core::{
+    Hit, HitId, HitIssue, HitIssueType, HitsterData, Pack, Permissions, is_valid_yt_id,
+};
 use rocket::{State, serde::json::Json, tokio::sync::broadcast::Sender};
 use rocket_db_pools::{
     Connection,
@@ -434,6 +436,13 @@ pub async fn update_hit(
         });
     }
 
+    if !is_valid_yt_id(&hit.yt_id) {
+        return Err(UpdateHitError {
+            message: "invalid YouTube ID".into(),
+            http_status_code: 400,
+        });
+    }
+
     let hs = serv.hit_service();
 
     if hs.lock().get_hit(&HitId::Id(hit_id)).is_none() {
@@ -833,6 +842,13 @@ pub async fn create_hit(
         return Err(CreateHitError {
             message: "permission denied".into(),
             http_status_code: 401,
+        });
+    }
+
+    if !is_valid_yt_id(&hit.yt_id) {
+        return Err(CreateHitError {
+            message: "invalid YouTube ID".into(),
+            http_status_code: 400,
         });
     }
 

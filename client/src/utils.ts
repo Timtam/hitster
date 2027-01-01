@@ -1,5 +1,7 @@
+// The server only accepts IDs of exactly 11 letters, digits, hyphens or underscores.
+// A longer one is a different video or a typing error, so don't cut it off silently.
 export const RE_YOUTUBE =
-    /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/i
+    /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i
 
 export function getErrorMessage(error: unknown): string {
     if (error instanceof Error) return error.message
