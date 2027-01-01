@@ -78,9 +78,13 @@ export default function CreateHit() {
                     <Form.Control
                         type="number"
                         title={t("year")}
-                        value={editingHit.year}
+                        inputMode="numeric"
+                        min={1}
+                        // an empty field is saved as 0
+                        value={editingHit.year || ""}
                         onChange={(e) => {
-                            const year = parseInt(e.currentTarget.value, 10)
+                            const year =
+                                parseInt(e.currentTarget.value, 10) || 0
                             setEditingHit((h) => {
                                 h.year = year
                             })
@@ -162,10 +166,14 @@ export default function CreateHit() {
                     <Form.Control
                         type="number"
                         title={t("playbackOffset")}
+                        inputMode="numeric"
                         min={0}
-                        value={editingHit.playback_offset}
+                        // an empty field means 0, which allows to type over it
+                        placeholder="0"
+                        value={editingHit.playback_offset || ""}
                         onChange={(e) => {
-                            const offset = parseInt(e.currentTarget.value, 10)
+                            const offset =
+                                parseInt(e.currentTarget.value, 10) || 0
                             setEditingHit((h) => {
                                 h.playback_offset = offset
                             })
