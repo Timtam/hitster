@@ -43,12 +43,12 @@ export default function NotificationPlayer({ user }: { user: User | null }) {
 
     const handleSpeechEvent = useCallback(function handleSpeechEvent() {
         if (events.current.length === 0) {
-            if (output.current) output.current.innerHTML = ""
+            if (output.current) output.current.textContent = ""
             timer.current = null
             return
         }
 
-        if (output.current) output.current.innerHTML = events.current[0].text
+        if (output.current) output.current.textContent = events.current[0].text
         events.current.shift()
         timer.current = setTimeout(handleSpeechEvent, TIMER_DURATION)
     }, [])
