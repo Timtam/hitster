@@ -73,6 +73,13 @@ export const HitPlayer = forwardRef<HitPlayerRef, HitPlayerProps>(
             plr.once("end", () => {
                 setPlaying(false)
             })
+            // the browser refused to start, e.g. because nobody interacted with the page yet
+            plr.once("playerror", () => {
+                if (player.current !== plr) return
+                // nothing was audible, so there is nothing to stop either
+                player.current = null
+                setPlaying(false)
+            })
             player.current = plr
             if (parseFloat(sfxVolume) > 0) {
                 timers.current.sfxTimer = setTimeout(() => {
