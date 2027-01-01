@@ -298,6 +298,7 @@ export default function Hit() {
                             min={1}
                             required
                             aria-invalid={editingHit.year < 1}
+                            isInvalid={editingHit.year < 1}
                             blankZero
                             value={editingHit.year}
                             onChange={(year) =>
