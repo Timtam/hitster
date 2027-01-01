@@ -505,7 +505,8 @@ export default function Game() {
             </Helmet>
             <FA>
                 <h2 className="h4">
-                    {t("gameId")}: {game.id}, {t("state")}: {game.state}
+                    {t("gameId")}: {game.id}, {t("state")}:{" "}
+                    {game.state === GameState.Open ? t("open") : t("running")}
                 </h2>
             </FA>
             <LeaveGameQuestion
