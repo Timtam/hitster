@@ -652,6 +652,37 @@ async fn clear_invalid_id_issue(
     clear_auto_issue(db, event_sender, hit_id, INVALID_YT_ID_ISSUE_MESSAGE).await;
 }
 
+/// Take back the report about an invalid YouTube ID for a hit that was just given a valid one.
+///
+/// The download loop does the same, but it only gets to see hits whose file is missing. This
+/// one uses the connection of a request instead of asking for a second one.
+pub(crate) async fn forget_invalid_id_issue(
+    db: &mut sqlx::SqliteConnection,
+    event_sender: &Sender<GlobalEvent>,
+    hit_id: Uuid,
+) {
+    let outdated = sqlx::query_scalar::<_, Uuid>(
+        "SELECT id FROM hit_issues WHERE hit_id = ? AND type = 'auto' AND message = ?",
+    )
+    .bind(hit_id)
+    .bind(INVALID_YT_ID_ISSUE_MESSAGE)
+    .fetch_all(&mut *db)
+    .await
+    .unwrap_or_default();
+
+    for issue_id in outdated {
+        if sqlx::query("DELETE FROM hit_issues WHERE hit_id = ? AND id = ?")
+            .bind(hit_id)
+            .bind(issue_id)
+            .execute(&mut *db)
+            .await
+            .is_ok_and(|result| result.rows_affected() > 0)
+        {
+            let _ = event_sender.send(GlobalEvent::DeleteHitIssue { hit_id, issue_id });
+        }
+    }
+}
+
 #[rocket::async_trait]
 impl Fairing for HitDownloadService {
     fn info(&self) -> Info {
@@ -827,6 +858,7 @@ FROM hits_packs WHERE marked_for_deletion = ?"#,
                 .unwrap_or(4);
             let semaphore = Arc::new(Semaphore::new(max_checks));
             let event_sender = Arc::clone(&event_sender);
+            let hit_service = Arc::clone(&hit_service);
             #[cfg(feature = "yt_dl")]
             let yt_dlp_update_time = Arc::clone(&yt_dlp_update_time);
 
@@ -843,11 +875,21 @@ FROM hits_packs WHERE marked_for_deletion = ?"#,
                     // The ID might have been saved before IDs were validated.
                     // It must not reach the downloader, so report it instead of checking it.
                     if !is_valid_yt_id(&hit.yt_id) {
-                        rocket::warn!(
-                            "Skipping the availability check of hit {id}, its YouTube ID is invalid",
-                            id = hit.id
-                        );
-                        upsert_invalid_id_issue(&db, event_sender.as_ref(), hit.id).await;
+                        // What waited in the queue is a copy, the hit might have been
+                        // corrected or deleted since then.
+                        let still_invalid = hit_service
+                            .lock()
+                            .get_hit(&HitId::Id(hit.id))
+                            .is_some_and(|h| !is_valid_yt_id(&h.yt_id));
+
+                        if still_invalid {
+                            rocket::warn!(
+                                "Skipping the availability check of hit {id}, its YouTube ID is invalid",
+                                id = hit.id
+                            );
+                            upsert_invalid_id_issue(&db, event_sender.as_ref(), hit.id).await;
+                        }
+
                         continue;
                     }
 
@@ -919,11 +961,21 @@ FROM hits_packs WHERE marked_for_deletion = ?"#,
                     // The ID might have been saved before IDs were validated. It would end up in
                     // file names and at the downloader, so report the hit instead of loading it.
                     if !is_valid_yt_id(&hit.yt_id) {
-                        rocket::warn!(
-                            "Skipping the download of hit {id}, its YouTube ID is invalid",
-                            id = hit.id
-                        );
-                        upsert_invalid_id_issue(&db, event_sender.as_ref(), hit.id).await;
+                        // What waited in the queue is a copy, the hit might have been
+                        // corrected or deleted since then.
+                        let still_invalid = hit_service
+                            .lock()
+                            .get_hit(&HitId::Id(hit.id))
+                            .is_some_and(|h| !is_valid_yt_id(&h.yt_id));
+
+                        if still_invalid {
+                            rocket::warn!(
+                                "Skipping the download of hit {id}, its YouTube ID is invalid",
+                                id = hit.id
+                            );
+                            upsert_invalid_id_issue(&db, event_sender.as_ref(), hit.id).await;
+                        }
+
                         // this might have been the last hit in the queue
                         hit_service.lock().set_downloading(!dl_sender.is_empty());
                         let available = hit_service

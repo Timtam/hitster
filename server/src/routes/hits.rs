@@ -4,7 +4,7 @@ use crate::{
     games::PackPayload,
     hits::{
         CreatePackPayload, ExportHitsQuery, FullHitPayload, HitPartsQuery, HitPayload,
-        HitQueryPart, HitSearchFilter, HitSearchQuery,
+        HitQueryPart, HitSearchFilter, HitSearchQuery, forget_invalid_id_issue,
     },
     responses::{
         CreateHitError, CreateHitIssueError, CreatePackError, DeleteHitError, DeleteHitIssueError,
@@ -429,6 +429,7 @@ pub async fn update_hit(
     hit: Json<FullHitPayload>,
     user: UserAuthenticator,
     serv: &State<ServiceStore>,
+    queue: &State<Sender<GlobalEvent>>,
     mut db: Connection<HitsterConfig>,
 ) -> Result<Json<MessageResponse>, UpdateHitError> {
     if !user.0.permissions.contains(Permissions::WRITE_HITS) {
@@ -586,6 +587,9 @@ WHERE hit_id = ? AND pack_id = ?"#,
     }
 
     hs.lock().insert_hit(new_hit);
+
+    // the ID is valid now, whatever it was before
+    forget_invalid_id_issue(&mut **db, queue, hit_id).await;
 
     Ok(Json(MessageResponse {
         message: "hit updated successfully".into(),
