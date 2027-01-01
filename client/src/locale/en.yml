@@ -96,7 +96,10 @@ gameId: Game ID
 gameLobby: Game Lobby
 gameNotStarted: The game hasn't started yet.
 gameResyncedOpen: "The game was brought up to date. It isn't running right now."
-gameResyncedTurn: "The game was brought up to date. It's {{player}}'s turn."
+gameResyncedTurn: "The game was brought up to date. It is the turn of {{player}}."
+gameResyncedWaiting: "The game was brought up to date. You are waiting for {{player}}."
+gameResyncedYouConfirm: "The game was brought up to date. You now need to confirm if {{player}} guessed title and artist correctly."
+gameResyncedYouIntercept: "The game was brought up to date. {{player}} made a guess, you can step in now."
 gameResyncedYourTurn: "The game was brought up to date. It's your turn."
 gameSettings: Game settings
 gameSettingsHitDuration: How many seconds of a hit will every player hear when guessing?

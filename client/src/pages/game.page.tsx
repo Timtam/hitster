@@ -66,7 +66,7 @@ export default function Game() {
     const [showAddPlayer, setShowAddPlayer] = useImmer(false)
     const [showReportIssueModal, setShowReportIssueModal] = useImmer(false)
     const navigate = useNavigate()
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
     const [winner, setWinner] = useImmer<Player | null>(null)
     const modalShown = useModalShown()
     const [showLeaveGameQuestion, setShowLeaveGameQuestion] = useImmer(false)
@@ -167,72 +167,174 @@ export default function Game() {
     useEffect(() => {
         const eventSource = new EventSource(`/api/games/${game.id}/events`)
         let connected = false
+        let disposed = false
+        // counts the events that got handled, a game that was fetched meanwhile may be older
+        let revision = 0
+        let syncing = false
+        let syncAgain = false
+        // nobody hears an announcement in a hidden page, so it gets made up for on return
+        let unannounced = false
 
-        // everything that decides which hit is playing right now
-        const roundOf = (g: GameEntity) =>
-            JSON.stringify([
+        // a round never returns to an earlier one of these
+        const phases = [
+            GameState.Guessing,
+            GameState.Intercepting,
+            GameState.Confirming,
+        ]
+
+        // Changes whenever another hit gets played: after a start or a stop, when somebody
+        // leaves, on the next turn or when the turn player skips the hit.
+        const roundOf = (g: GameEntity) => {
+            const turnPlayer = g.players.find((p) => p.turn_player)
+
+            return JSON.stringify([
                 g.state === GameState.Open,
-                g.players.map((p) => [
-                    p.id,
-                    p.turn_player,
-                    p.tokens,
-                    p.hits.length,
-                ]),
+                g.players.map((p) => p.id),
+                turnPlayer?.id ?? null,
+                turnPlayer?.tokens ?? null,
             ])
+        }
 
         // everything a player would have been told about in the meantime
         const progressOf = (g: GameEntity) =>
             JSON.stringify([
                 g.state,
-                g.hit?.id ?? null,
-                g.players.map((p) => [p.id, p.state, p.guess?.id ?? null]),
-                roundOf(g),
+                // the hit only counts while it is revealed
+                g.state === GameState.Confirming ? (g.hit?.id ?? null) : null,
+                g.players.map((p) => [
+                    p.id,
+                    p.state,
+                    p.guess?.id ?? null,
+                    p.turn_player,
+                    p.tokens,
+                    p.hits.map((h) => h.id),
+                ]),
             ])
+
+        // the settings aren't announced, but their event can get lost as well
+        const settingsOf = (g: GameEntity) =>
+            JSON.stringify([
+                g.hit_duration,
+                g.start_tokens,
+                g.goal,
+                g.packs,
+                g.hit_selection,
+            ])
+
+        // tells what the game is waiting for, like the heading of the slot selector does
+        const announce = (g: GameEntity) => {
+            const me =
+                g.mode === GameMode.Local
+                    ? undefined
+                    : g.players.find((p) => p.id === latest.current.user?.id)
+            const turnPlayer = g.players.find((p) => p.turn_player)?.name
+            const acting = new Intl.ListFormat(i18n.language, {
+                type: "conjunction",
+            }).format(
+                g.players
+                    .filter((p) => p.state !== PlayerState.Waiting)
+                    .map((p) => p.name),
+            )
+
+            EventManager.publish(Events.notification, {
+                text:
+                    g.state === GameState.Open
+                        ? t("gameResyncedOpen")
+                        : me?.state === PlayerState.Guessing
+                          ? t("gameResyncedYourTurn")
+                          : me?.state === PlayerState.Intercepting
+                            ? t("gameResyncedYouIntercept", {
+                                  player: turnPlayer,
+                              })
+                            : me?.state === PlayerState.Confirming
+                              ? t("gameResyncedYouConfirm", {
+                                    player: turnPlayer,
+                                })
+                              : g.mode === GameMode.Local
+                                ? t("gameResyncedTurn", { player: acting })
+                                : t("gameResyncedWaiting", { player: acting }),
+            } satisfies NotificationData)
+        }
 
         // Devices suspend pages when the screen turns off or the connection drops, events
         // that were sent in the meantime are lost. Fetch the game again to catch up.
         const resync = async () => {
-            // null if the server cannot be reached right now
-            const current = await gameService.get(game.id).catch(() => null)
-
-            if (current === null) return
-            if (current === undefined) {
-                // local games are also hidden while the session needs to be refreshed
-                if (game.mode !== GameMode.Local) {
-                    EventManager.publish(Events.notification, {
-                        text: t("gameGone"),
-                    } satisfies NotificationData)
-                    navigate("/")
-                }
+            // one at a time, a request in the meantime makes the running one ask again
+            if (syncing) {
+                syncAgain = true
                 return
             }
 
-            const previous = latest.current.game
+            syncing = true
 
-            if (progressOf(previous) === progressOf(current)) return
+            try {
+                let current: GameEntity | null | undefined
+                let seen: number
 
-            setGame(current)
+                do {
+                    syncAgain = false
+                    seen = revision
+                    // null if the server cannot be reached right now
+                    current = await gameService.get(game.id).catch(() => null)
 
-            if (roundOf(previous) !== roundOf(current))
-                setHitSrc(
-                    current.state === GameState.Open
-                        ? ""
-                        : `/api/games/${game.id}/hit?key=${Math.random()}`,
-                )
+                    // the page was left in the meantime
+                    if (disposed) return
+                    // events that arrived meanwhile may be newer than the answer, so ask again
+                } while (current !== null && (syncAgain || seen !== revision))
 
-            const turnPlayer = current.players.find((p) => p.turn_player)
+                if (current === null) return
+                if (current === undefined) {
+                    // Local games are also hidden while the session needs to be refreshed.
+                    // A hidden page waits until somebody is there to hear about it.
+                    if (
+                        game.mode !== GameMode.Local &&
+                        document.visibilityState === "visible"
+                    ) {
+                        EventManager.publish(Events.notification, {
+                            text: t("gameGone"),
+                        } satisfies NotificationData)
+                        navigate("/")
+                    }
+                    return
+                }
 
-            EventManager.publish(Events.notification, {
-                text:
-                    current.state === GameState.Open || turnPlayer === undefined
-                        ? t("gameResyncedOpen")
-                        : current.mode !== GameMode.Local &&
-                            turnPlayer.id === latest.current.user?.id
-                          ? t("gameResyncedYourTurn")
-                          : t("gameResyncedTurn", {
-                                player: turnPlayer.name,
-                            }),
-            } satisfies NotificationData)
+                const previous = latest.current.game
+                const fresh = current
+
+                if (progressOf(previous) !== progressOf(fresh)) {
+                    setGame(fresh)
+                    // an answer that follows right away must not be compared with the old game again
+                    latest.current = { ...latest.current, game: fresh }
+
+                    if (
+                        roundOf(previous) !== roundOf(fresh) ||
+                        phases.indexOf(fresh.state) <
+                            phases.indexOf(previous.state)
+                    )
+                        setHitSrc(
+                            fresh.state === GameState.Open
+                                ? ""
+                                : `/api/games/${game.id}/hit?key=${Math.random()}`,
+                        )
+
+                    unannounced = true
+                } else if (settingsOf(previous) !== settingsOf(fresh))
+                    // only take over the settings, a new list of players would close open dialogs
+                    setGame((g) => {
+                        g.hit_duration = fresh.hit_duration
+                        g.start_tokens = fresh.start_tokens
+                        g.goal = fresh.goal
+                        g.packs = fresh.packs
+                        g.hit_selection = fresh.hit_selection
+                    })
+
+                if (unannounced && document.visibilityState === "visible") {
+                    unannounced = false
+                    announce(fresh)
+                }
+            } finally {
+                syncing = false
+            }
         }
 
         const handleVisibilityChange = () => {
@@ -246,6 +348,19 @@ export default function Game() {
             if (connected) resync()
             connected = true
         })
+
+        for (const type of [
+            "change_state",
+            "join",
+            "leave",
+            "guess",
+            "skip",
+            "claim",
+            "update",
+        ])
+            eventSource.addEventListener(type, () => {
+                revision++
+            })
 
         eventSource.addEventListener("change_state", (e) => {
             const ge = GameEvent.parse(JSON.parse(e.data))
@@ -318,7 +433,11 @@ export default function Game() {
                 player: (ge.players as Player[])[0],
             } satisfies JoinedGameData)
             setGame((g) => {
-                g.players.push((ge.players as Player[])[0])
+                const joined = (ge.players as Player[])[0]
+
+                // a game that was fetched again may know this player already
+                if (!g.players.some((p) => p.id === joined.id))
+                    g.players.push(joined)
             })
         })
 
@@ -328,12 +447,12 @@ export default function Game() {
                 player: (ge.players as Player[])[0],
             } satisfies LeftGameData)
             setGame((g) => {
-                g.players.splice(
-                    g.players.findIndex(
-                        (p) => p.id === (ge.players as Player[])[0].id,
-                    ),
-                    1,
+                const idx = g.players.findIndex(
+                    (p) => p.id === (ge.players as Player[])[0].id,
                 )
+
+                // a game that was fetched again may have lost this player already
+                if (idx !== -1) g.players.splice(idx, 1)
 
                 if (g.players.filter((p) => !p.virtual).length === 0)
                     navigate("/")
@@ -413,6 +532,7 @@ export default function Game() {
             setHitSrc(`/api/games/${game.id}/hit?key=${Math.random()}`)
 
         return () => {
+            disposed = true
             document.removeEventListener(
                 "visibilitychange",
                 handleVisibilityChange,
