@@ -1304,7 +1304,8 @@ impl OpenApiResponderInner for UserLoginError {
             RefOr::Object(OpenApiResponse {
                 description: "\
                 # [429 Too Many Requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429)\n\
-                There were too many failed logins for this account from the address of the caller. \
+                There were too many failed logins from the address of the caller, \
+                either for this account or for all accounts together. \
                 The field retry_after and the header Retry-After tell how many seconds to wait.\
                 "
                 .to_string(),

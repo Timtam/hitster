@@ -412,6 +412,7 @@ pub async fn get_stats(
 /// * a public one that contains user id, validity information and the user's permissions
 ///
 /// After 10 failed logins for an account within 15 minutes, the address they came from has to wait.
+/// The same goes for 100 failed logins from one address, no matter for which accounts.
 /// After 100 failed logins for an account within 15 minutes, no matter where they came from,
 /// logging in takes the solution of a captcha, provided that the server is configured to offer captchas.
 

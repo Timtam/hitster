@@ -19,18 +19,25 @@ use std::{
 const WINDOW: Duration = Duration::from_secs(15 * 60);
 /// failed logins for the same account from the same address until that address has to wait
 const MAX_PER_ADDRESS: usize = 10;
+/// Failed logins from the same address, no matter for which account, until that address has to
+/// wait. Every name adds entries, so a single address could otherwise send made-up names until
+/// the entries that keep it waiting are the ones that get forgotten.
+const MAX_PER_ADDRESS_OVERALL: usize = 100;
+/// the limits for the two entries of an address, in the order of its keys
+const MAX_FROM_ADDRESS: [usize; 2] = [MAX_PER_ADDRESS, MAX_PER_ADDRESS_OVERALL];
 /// Failed logins for the same account from anywhere until logging in takes a solved captcha,
 /// in case somebody uses lots of addresses. Locking the account instead would allow anybody
 /// to keep its owner out.
 const MAX_PER_ACCOUNT: usize = 100;
 /// Made-up names and addresses must not fill the memory. Beyond this number of entries,
-/// the ones that weren't used for the longest time are forgotten.
+/// the ones with the fewest attempts are forgotten.
 const MAX_ENTRIES: usize = 50_000;
 /// how often entries that nobody asked for anymore are tidied up
 const SWEEP_INTERVAL: Duration = Duration::from_secs(60);
 
-/// The address is missing for the attempts from anywhere. Names are hashed to keep the entries small.
-type Key = (Option<IpAddr>, u64);
+/// The address is missing for the attempts from anywhere, and the name for the attempts an
+/// address made for all accounts together. Names are hashed to keep the entries small.
+type Key = (Option<IpAddr>, Option<u64>);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Attempt {
@@ -95,25 +102,52 @@ impl Attempts {
         });
 
         if self.times.len() >= MAX_ENTRIES {
-            // Still full, so somebody is sending lots of names or owns lots of addresses.
-            // Forgetting a tenth at once keeps this from happening with every single attempt.
-            let mut newest = self
+            // Still full, so somebody owns lots of addresses. Forgetting a tenth at once keeps
+            // this from happening with every single attempt. The entries with the fewest
+            // attempts go first: an entry that is at its limit gets no new attempts, so going
+            // by age would forget exactly the entries that keep somebody waiting.
+            let mut least_used = self
                 .times
                 .iter()
-                .filter_map(|(key, times)| times.back().map(|time| (*time, *key)))
+                .filter_map(|(key, times)| times.back().map(|time| (times.len(), *time, *key)))
                 .collect::<Vec<_>>();
-            let forget = newest.len() / 10;
+            let forget = least_used.len() / 10;
 
-            newest.select_nth_unstable_by_key(forget, |(time, _)| *time);
+            least_used.select_nth_unstable_by_key(forget, |(count, time, _)| (*count, *time));
 
-            for (_, key) in &newest[..forget] {
+            for (_, _, key) in &least_used[..forget] {
                 self.times.remove(key);
             }
         }
     }
+
+    /// Take attempts back that turned out to belong to a successful login: the given ones,
+    /// or the newest one if nobody knows which ones they were.
+    fn take_back(&mut self, key: &Key, own: Option<&VecDeque<Instant>>) {
+        let Some(times) = self.times.get_mut(key) else {
+            return;
+        };
+
+        match own {
+            Some(own) => {
+                for time in own {
+                    if let Some(i) = times.iter().position(|t| t == time) {
+                        times.remove(i);
+                    }
+                }
+            }
+            None => {
+                times.pop_back();
+            }
+        }
+
+        if times.is_empty() {
+            self.times.remove(key);
+        }
+    }
 }
 
-/// Counts the failed logins per account and address, and per account from anywhere.
+/// Counts the failed logins per account and address, per address, and per account from anywhere.
 ///
 /// Attempts count before the password is checked, otherwise requests sent at the same time
 /// could exceed the limits. A successful login takes them back.
@@ -135,16 +169,20 @@ impl Default for LoginLimiter {
 }
 
 impl LoginLimiter {
-    /// the keys for the attempts from the address, if it is known, and from anywhere
-    fn keys(&self, address: Option<IpAddr>, username: &str) -> (Option<Key>, Key) {
-        // a single IPv6 user usually owns an entire /64 network
+    /// The keys for the attempts from the address, if it is known, and from anywhere.
+    /// An address has two of them: for this account, and for all accounts together.
+    fn keys(&self, address: Option<IpAddr>, username: &str) -> (Option<[Key; 2]>, Key) {
         let address = address.map(|address| match address.to_canonical() {
+            // a single IPv6 user usually owns an entire /64 network
             IpAddr::V6(ip) => Ipv6Addr::from_bits(ip.to_bits() & (u128::MAX << 64)).into(),
             ip => ip,
         });
-        let name = self.hasher.hash_one(username);
+        let name = Some(self.hasher.hash_one(username));
 
-        (address.map(|address| (Some(address), name)), (None, name))
+        (
+            address.map(|address| [(Some(address), name), (Some(address), None)]),
+            (None, name),
+        )
     }
 
     /// Register an attempt and tell whether the password may be checked.
@@ -172,21 +210,28 @@ impl LoginLimiter {
 
         attempts.tidy_up(now);
 
-        if let Some(key) = &from_address
-            && attempts.count(key, now) >= MAX_PER_ADDRESS
-        {
-            // the oldest attempt is the next one to be forgotten
-            let oldest = attempts.times[key][0];
+        // the longer one counts if the address has to wait for both of its limits
+        let mut wait = None;
 
-            return Attempt::Blocked(WINDOW.saturating_sub(now.duration_since(oldest)));
+        for (key, max) in from_address.iter().flatten().zip(MAX_FROM_ADDRESS) {
+            if attempts.count(key, now) >= max {
+                // the oldest attempt is the next one to be forgotten
+                let oldest = attempts.times[key][0];
+
+                wait = wait.max(Some(WINDOW.saturating_sub(now.duration_since(oldest))));
+            }
+        }
+
+        if let Some(wait) = wait {
+            return Attempt::Blocked(wait);
         }
 
         if attempts.count(&from_anywhere, now) >= MAX_PER_ACCOUNT && !captcha_solved() {
             return Attempt::CaptchaRequired;
         }
 
-        if let Some(key) = from_address {
-            attempts.record(key, MAX_PER_ADDRESS, now);
+        for (key, max) in from_address.into_iter().flatten().zip(MAX_FROM_ADDRESS) {
+            attempts.record(key, max, now);
         }
 
         attempts.record(from_anywhere, MAX_PER_ACCOUNT, now);
@@ -194,32 +239,20 @@ impl LoginLimiter {
         Attempt::Allowed
     }
 
-    /// the password was correct, so forget the attempts from this address
+    /// the password was correct, so forget the attempts this address made for the account
     pub fn succeeded(&self, address: Option<IpAddr>, username: &str) {
         let (from_address, from_anywhere) = self.keys(address, username);
         let mut attempts = self.attempts.lock();
-        let own = from_address.map(|key| attempts.times.remove(&key).unwrap_or_default());
 
-        let Some(times) = attempts.times.get_mut(&from_anywhere) else {
-            return;
-        };
+        match from_address {
+            Some([this_account, all_accounts]) => {
+                let own = attempts.times.remove(&this_account).unwrap_or_default();
 
-        match own {
-            Some(own) => {
-                for time in own {
-                    if let Some(i) = times.iter().position(|t| *t == time) {
-                        times.remove(i);
-                    }
-                }
+                attempts.take_back(&all_accounts, Some(&own));
+                attempts.take_back(&from_anywhere, Some(&own));
             }
             // without an address, the attempt that just succeeded is all there is to take back
-            None => {
-                times.pop_back();
-            }
-        }
-
-        if times.is_empty() {
-            attempts.times.remove(&from_anywhere);
+            None => attempts.take_back(&from_anywhere, None),
         }
     }
 }
@@ -592,27 +625,150 @@ mod tests {
     }
 
     #[test]
+    fn limits_an_address_across_accounts() {
+        let limiter = LoginLimiter::default();
+        let now = Instant::now();
+        let minute = Duration::from_secs(60);
+
+        for i in 0..MAX_PER_ADDRESS_OVERALL - MAX_PER_ADDRESS {
+            assert_eq!(
+                limiter.try_attempt_at(ip("203.0.113.1"), &format!("name{i}"), unasked, now),
+                Attempt::Allowed
+            );
+        }
+
+        for _ in 0..MAX_PER_ADDRESS {
+            assert_eq!(
+                limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now + minute * 5),
+                Attempt::Allowed
+            );
+        }
+
+        // no matter for which account, and an account that wasn't tried before doesn't help
+        assert_eq!(
+            limiter.try_attempt_at(ip("203.0.113.1"), "somebody", unasked, now + minute * 6),
+            Attempt::Blocked(minute * 9)
+        );
+        // the longer time counts for an account that has to wait on its own as well
+        assert_eq!(
+            limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now + minute * 6),
+            Attempt::Blocked(minute * 14)
+        );
+        // another address isn't affected
+        assert_eq!(
+            limiter.try_attempt_at(ip("203.0.113.2"), "somebody", unasked, now + minute * 6),
+            Attempt::Allowed
+        );
+        assert_eq!(
+            limiter.try_attempt_at(ip("203.0.113.1"), "somebody", unasked, now + minute * 15),
+            Attempt::Allowed
+        );
+    }
+
+    #[test]
+    fn a_successful_login_takes_its_attempts_back_from_the_address() {
+        let limiter = LoginLimiter::default();
+        let now = Instant::now();
+
+        for i in 0..MAX_PER_ADDRESS_OVERALL - 5 {
+            limiter.try_attempt_at(ip("203.0.113.1"), &format!("name{i}"), unasked, now);
+        }
+
+        for _ in 0..5 {
+            limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now);
+        }
+
+        assert!(matches!(
+            limiter.try_attempt_at(ip("203.0.113.1"), "somebody", unasked, now),
+            Attempt::Blocked(_)
+        ));
+
+        limiter.succeeded(ip("203.0.113.1"), "admin");
+
+        // exactly the five attempts for that account are gone
+        for i in 0..5 {
+            assert_eq!(
+                limiter.try_attempt_at(ip("203.0.113.1"), &format!("other{i}"), unasked, now),
+                Attempt::Allowed
+            );
+        }
+
+        assert!(matches!(
+            limiter.try_attempt_at(ip("203.0.113.1"), "somebody", unasked, now),
+            Attempt::Blocked(_)
+        ));
+    }
+
+    #[test]
+    fn an_address_cannot_push_its_own_block_out() {
+        let limiter = LoginLimiter::default();
+        let now = Instant::now();
+        let second = Duration::from_secs(1);
+
+        for _ in 0..MAX_PER_ADDRESS {
+            limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now);
+        }
+
+        // lots of made-up names afterwards, which used to be for free
+        let allowed = (0..MAX_ENTRIES + MAX_ENTRIES / 2)
+            .filter(|i| {
+                limiter.try_attempt_at(
+                    ip("203.0.113.1"),
+                    &format!("name{i}"),
+                    unasked,
+                    now + second,
+                ) == Attempt::Allowed
+            })
+            .count();
+
+        assert_eq!(allowed, MAX_PER_ADDRESS_OVERALL - MAX_PER_ADDRESS);
+        // two per name that got through, two for the account, one for the address
+        assert_eq!(entries(&limiter), allowed * 2 + 3);
+        assert!(matches!(
+            limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now + second * 2),
+            Attempt::Blocked(_)
+        ));
+    }
+
+    #[test]
     fn stays_within_bounds() {
         let limiter = LoginLimiter::default();
         let now = Instant::now();
         let second = Duration::from_secs(1);
 
-        // the victim, a moment before lots of made-up names arrive
+        // an address that has to wait, and an account that takes a captcha
         for _ in 0..MAX_PER_ADDRESS {
-            limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now + second * 2);
+            limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now);
         }
 
-        for i in 0..MAX_ENTRIES + MAX_ENTRIES / 2 {
-            limiter.try_attempt_at(ip("198.51.100.1"), &format!("name{i}"), unasked, now + second);
-            // an attempt adds up to two entries
-            assert!(entries(&limiter) <= MAX_ENTRIES + 1);
+        for i in 0..MAX_PER_ACCOUNT {
+            limiter.try_attempt_at(ip(&format!("198.51.100.{i}")), "owner", unasked, now);
         }
 
-        // the most recent entries are the ones that stay
+        // then somebody with lots of addresses sends lots of made-up names
+        for i in 0..MAX_ENTRIES as u32 {
+            let address = IpAddr::from(std::net::Ipv4Addr::from_bits(0x0b00_0000 + i));
+
+            limiter.try_attempt_at(Some(address), &format!("name{i}"), unasked, now + second);
+            // an attempt adds up to three entries
+            assert!(entries(&limiter) <= MAX_ENTRIES + 2);
+        }
+
+        // without an address as well
+        for i in 0..MAX_ENTRIES {
+            limiter.try_attempt_at(None, &format!("other{i}"), unasked, now + second);
+            assert!(entries(&limiter) <= MAX_ENTRIES + 2);
+        }
+
+        // the entries with the most attempts are the ones that stay, although they are the oldest
         assert!(matches!(
-            limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now + second * 3),
+            limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now + second * 2),
             Attempt::Blocked(_)
         ));
+        assert_eq!(
+            limiter.try_attempt_at(ip("192.0.2.1"), "owner", || false, now + second * 2),
+            Attempt::CaptchaRequired
+        );
     }
 
     #[test]
@@ -620,16 +776,16 @@ mod tests {
         let limiter = LoginLimiter::default();
         let now = Instant::now();
 
-        for i in 0..100 {
+        for i in 0..50 {
             limiter.try_attempt_at(ip("203.0.113.1"), &format!("name{i}"), unasked, now);
         }
 
-        // one for the address and one for the account each
-        assert_eq!(entries(&limiter), 200);
+        // one for the address and one for the account each, and one for the address alone
+        assert_eq!(entries(&limiter), 101);
 
         limiter.try_attempt_at(ip("203.0.113.1"), "admin", unasked, now + WINDOW);
 
-        assert_eq!(entries(&limiter), 2);
+        assert_eq!(entries(&limiter), 3);
     }
 
     #[test]
