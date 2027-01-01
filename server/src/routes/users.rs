@@ -63,6 +63,16 @@ fn generate_virtual_user(svc: &ServiceStore) -> (User, Token) {
     (u, t)
 }
 
+/// Guests have no password, and a stored hash that cannot be read counts as a wrong password.
+fn password_matches(user: &User, password: &str) -> bool {
+    !user.r#virtual
+        && PasswordHash::new(&user.password).is_ok_and(|hash| {
+            Argon2::default()
+                .verify_password(password.as_bytes(), &hash)
+                .is_ok()
+        })
+}
+
 fn newest_valid_token(user: &User) -> Option<Token> {
     user.tokens
         .iter()
@@ -404,12 +414,7 @@ pub async fn login(
         .get_by_username(credentials.username.as_str());
 
     if let Some(mut u) = u {
-        let password_hash = PasswordHash::new(&u.password).unwrap();
-        if Argon2::default()
-            .verify_password(credentials.password.as_bytes(), &password_hash)
-            .is_ok()
-            && !u.r#virtual
-        {
+        if password_matches(&u, &credentials.password) {
             let t = Token {
                 token: generate_token(),
                 expiration_time: OffsetDateTime::now_utc() + Duration::hours(1),
@@ -455,11 +460,7 @@ pub async fn login(
         .await
         .unwrap()
     {
-        let password_hash = PasswordHash::new(&u.password).unwrap();
-        if Argon2::default()
-            .verify_password(credentials.password.as_bytes(), &password_hash)
-            .is_ok()
-        {
+        if password_matches(&u, &credentials.password) {
             let t = Token {
                 token: generate_token(),
                 expiration_time: OffsetDateTime::now_utc() + Duration::hours(1),
