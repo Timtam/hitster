@@ -30,10 +30,9 @@ export default function Registration() {
             const widget = document.querySelector("altcha-widget")
             if (widget) {
                 widget.addEventListener("statechange", (e) => {
+                    // the verification expires, so follow every change
                     // @ts-expect-error event type not typed
-                    if (e.detail.state === "verified") {
-                        setAltchaVerified(true)
-                    }
+                    setAltchaVerified(e.detail.state === "verified")
                 })
                 clearInterval(interval)
             }
