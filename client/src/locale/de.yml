@@ -1,12 +1,14 @@
 Local: lokal
 Private: privat
 Public: öffentlich
+accountHint: Zum Spielen brauchst du kein Konto. Mit einem Konto bleibt deine Statistik erhalten, und du kannst dich auf mehreren Geräten anmelden. Hits und Packs verwalten kann, wer dafür freigeschaltet wurde.
 action: Aktion
 addPlayer: Lokalen Spieler hinzufügen
 addPlayerNotLocalGame: Du kannst lokale Spieler nur in einem lokalen Spiel hinzufügen
 addPlayerNotWaiting: Du kannst lokale Spieler nur hinzufügen, während das Spiel gestoppt ist
 afterYear: nach {{year}}
 allRightsReserved: Alle Rechte vorbehalten
+alreadyRegistered: Du hast schon ein Konto?
 and: und
 artist: Interpret
 ascending: Aufsteigend
@@ -220,6 +222,7 @@ name: Name
 navigation: Navigation
 next: Nächste
 "no": Nein
+noAccountYet: Noch kein Konto?
 noGames: Es gibt noch keine Spiele. Erstelle eins!
 noHitAvailable: Kein Hit verfügbar
 noIssues: Keine Probleme gemeldet.

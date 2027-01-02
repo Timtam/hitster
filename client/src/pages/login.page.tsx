@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Button from "react-bootstrap/Button"
 import BsForm from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
-import { Form, useActionData, useNavigation } from "react-router"
+import { Form, Link, useActionData, useNavigation } from "react-router"
 import type { CaptchaWidget } from "../captcha"
 import Error from "../error"
 import { Events, NotificationData } from "../events"
@@ -160,149 +160,159 @@ export default function Login() {
             <Helmet>
                 <title>{t("login")} - Hitster</title>
             </Helmet>
-            <FA>
-                <h2>{t("login")}</h2>
-            </FA>
-            <Error
-                text={
-                    !failed || refusal === null
-                        ? undefined
-                        : refusal.retryAfter !== null
-                          ? t("loginBlocked", {
-                                count: Math.ceil(refusal.retryAfter / 60),
-                            })
-                          : refusal.captchaRequired
-                            ? t("loginCaptchaRequired")
-                            : getResponseMessage(
-                                  response.message,
-                                  t("serverError"),
-                              )
-                }
-            />
-            <Form
-                method="post"
-                // The page decides itself when the form may be sent. The browser would stop at
-                // the checkbox of the captcha otherwise, move the focus there, and the widget
-                // would answer with a dialog.
-                noValidate
-                onSubmit={(e) => {
-                    // The browser doesn't check the form, so the page names what is missing
-                    // itself: the first empty field gets the focus and says so. What counts is
-                    // what the fields hold, a browser may fill them in without telling the page.
-                    const missing =
-                        submitting || submitted.current
-                            ? null
-                            : (usernameField.current?.value ?? username) === ""
-                              ? usernameField
-                              : (passwordField.current?.value ?? password) ===
-                                  ""
-                                ? passwordField
-                                : null
-
-                    if (missing !== null) {
-                        e.preventDefault()
-                        setComplain(true)
-                        missing.current?.focus()
-                    } else if (waiting || submitted.current) {
-                        e.preventDefault()
-
-                        if (submitting || captcha === null) return
-
-                        // a captcha that isn't being solved gets another try
-                        const state = widget.current?.getState?.()
-
-                        if (state === undefined) {
-                            // the code of the widget didn't even arrive
-                            said.current = null
-                            import("altcha").catch(() => {
-                                if (shown.current === captcha)
-                                    say("failed", true)
-                            })
-                        } else if (
-                            state !== "verifying" &&
-                            state !== "verified"
-                        ) {
-                            said.current = null
-                            void widget.current?.verify?.()
-                        }
-                    } else {
-                        submitted.current = true
-
-                        // The answer replaces the captcha, the focus must not disappear with
-                        // it. It cannot get back in before the answer is there.
-                        if (widget.current?.contains(document.activeElement))
-                            button.current?.focus()
+            <div className="account-form">
+                <FA>
+                    <h2>{t("login")}</h2>
+                </FA>
+                <p>{t("accountHint")}</p>
+                <Error
+                    text={
+                        !failed || refusal === null
+                            ? undefined
+                            : refusal.retryAfter !== null
+                              ? t("loginBlocked", {
+                                    count: Math.ceil(refusal.retryAfter / 60),
+                                })
+                              : refusal.captchaRequired
+                                ? t("loginCaptchaRequired")
+                                : getResponseMessage(
+                                      response.message,
+                                      t("serverError"),
+                                  )
                     }
-                }}
-            >
-                <BsForm.Group controlId="basicFormUsername">
-                    <BsForm.Label>{t("username")}</BsForm.Label>
-                    <BsForm.Control
-                        ref={usernameField}
-                        type="text"
-                        name="username"
-                        required
-                        autoComplete="username"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        value={username}
-                        isInvalid={complain && username === ""}
-                        aria-invalid={complain && username === ""}
-                        aria-describedby={
-                            complain && username === ""
-                                ? "basicFormUsername-error"
+                />
+                <Form
+                    method="post"
+                    // The page decides itself when the form may be sent. The browser would stop at
+                    // the checkbox of the captcha otherwise, move the focus there, and the widget
+                    // would answer with a dialog.
+                    noValidate
+                    onSubmit={(e) => {
+                        // The browser doesn't check the form, so the page names what is missing
+                        // itself: the first empty field gets the focus and says so. What counts is
+                        // what the fields hold, a browser may fill them in without telling the page.
+                        const missing =
+                            submitting || submitted.current
+                                ? null
+                                : (usernameField.current?.value ?? username) ===
+                                    ""
+                                  ? usernameField
+                                  : (passwordField.current?.value ??
+                                          password) === ""
+                                    ? passwordField
+                                    : null
+
+                        if (missing !== null) {
+                            e.preventDefault()
+                            setComplain(true)
+                            missing.current?.focus()
+                        } else if (waiting || submitted.current) {
+                            e.preventDefault()
+
+                            if (submitting || captcha === null) return
+
+                            // a captcha that isn't being solved gets another try
+                            const state = widget.current?.getState?.()
+
+                            if (state === undefined) {
+                                // the code of the widget didn't even arrive
+                                said.current = null
+                                import("altcha").catch(() => {
+                                    if (shown.current === captcha)
+                                        say("failed", true)
+                                })
+                            } else if (
+                                state !== "verifying" &&
+                                state !== "verified"
+                            ) {
+                                said.current = null
+                                void widget.current?.verify?.()
+                            }
+                        } else {
+                            submitted.current = true
+
+                            // The answer replaces the captcha, the focus must not disappear with
+                            // it. It cannot get back in before the answer is there.
+                            if (
+                                widget.current?.contains(document.activeElement)
+                            )
+                                button.current?.focus()
+                        }
+                    }}
+                >
+                    <BsForm.Group controlId="basicFormUsername">
+                        <BsForm.Label>{t("username")}</BsForm.Label>
+                        <BsForm.Control
+                            ref={usernameField}
+                            type="text"
+                            name="username"
+                            required
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            value={username}
+                            isInvalid={complain && username === ""}
+                            aria-invalid={complain && username === ""}
+                            aria-describedby={
+                                complain && username === ""
+                                    ? "basicFormUsername-error"
+                                    : undefined
+                            }
+                            onChange={(evt) => setUsername(evt.target.value)}
+                        />
+                        {complain && username === "" ? (
+                            <BsForm.Control.Feedback
+                                type="invalid"
+                                id="basicFormUsername-error"
+                            >
+                                {t("requiredField")}
+                            </BsForm.Control.Feedback>
+                        ) : null}
+                    </BsForm.Group>
+                    <PasswordInput
+                        id="formBasicPassword"
+                        name="password"
+                        label={t("password")}
+                        autoComplete="current-password"
+                        value={password}
+                        error={
+                            complain && password === ""
+                                ? t("requiredField")
                                 : undefined
                         }
-                        onChange={(evt) => setUsername(evt.target.value)}
+                        inputRef={passwordField}
+                        onChange={setPassword}
                     />
-                    {complain && username === "" ? (
-                        <BsForm.Control.Feedback
-                            type="invalid"
-                            id="basicFormUsername-error"
-                        >
-                            {t("requiredField")}
-                        </BsForm.Control.Feedback>
+                    {captcha !== null ? (
+                        // A new one for every answer, the widget itself doesn't take a key. Nothing
+                        // in it takes the focus while the answer that replaces it is on its way.
+                        <div key={captcha} inert={submitting}>
+                            <altcha-widget
+                                ref={widget}
+                                challengeurl="/api/altcha"
+                                name="altchaToken"
+                                // starts solving right away
+                                auto="onload"
+                            />
+                        </div>
                     ) : null}
-                </BsForm.Group>
-                <PasswordInput
-                    id="formBasicPassword"
-                    name="password"
-                    label={t("password")}
-                    autoComplete="current-password"
-                    value={password}
-                    error={
-                        complain && password === ""
-                            ? t("requiredField")
-                            : undefined
-                    }
-                    inputRef={passwordField}
-                    onChange={setPassword}
-                />
-                {captcha !== null ? (
-                    // A new one for every answer, the widget itself doesn't take a key. Nothing
-                    // in it takes the focus while the answer that replaces it is on its way.
-                    <div key={captcha} inert={submitting}>
-                        <altcha-widget
-                            ref={widget}
-                            challengeurl="/api/altcha"
-                            name="altchaToken"
-                            // starts solving right away
-                            auto="onload"
-                        />
-                    </div>
-                ) : null}
-                <Button
-                    ref={button}
-                    variant="primary"
-                    type="submit"
-                    // not disabled while waiting, that would drop the focus
-                    className={unavailable ? "disabled" : undefined}
-                    aria-disabled={unavailable}
-                >
-                    {t("login")}
-                </Button>
-            </Form>
+                    <Button
+                        ref={button}
+                        variant="primary"
+                        type="submit"
+                        // not disabled while waiting, that would drop the focus
+                        className={unavailable ? "disabled" : undefined}
+                        aria-disabled={unavailable}
+                    >
+                        {t("login")}
+                    </Button>
+                </Form>
+                <p className="mt-3">
+                    {t("noAccountYet")}{" "}
+                    <Link to="/register">{t("register")}</Link>
+                </p>
+            </div>
         </>
     )
 }

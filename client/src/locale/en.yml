@@ -1,12 +1,14 @@
 Local: local
 Private: private
 Public: public
+accountHint: You don't need an account to play. With an account your statistics are kept, and you can log in on several devices. Hits and packs can be managed by those who were given the permission for it.
 action: Action
 addPlayer: Add local player
 addPlayerNotLocalGame: You can only add local players in a local game
 addPlayerNotWaiting: You can only add local players while the game is stopped
 afterYear: after {{year}}
 allRightsReserved: All rights reserved
+alreadyRegistered: Already have an account?
 and: and
 artist: Artist
 ascending: Ascending
@@ -216,6 +218,7 @@ name: Name
 navigation: Navigation
 next: Next
 "no": "No"
+noAccountYet: No account yet?
 noGames: There are no games yet. Create one!
 noHitAvailable: No hit available
 noIssues: No issues reported.

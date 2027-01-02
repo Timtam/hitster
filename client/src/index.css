@@ -168,3 +168,9 @@ button.nav-link {
         padding: 0.625rem 0;
     }
 }
+
+/* The hint about accounts is a long line. It must not stretch the fields of login and
+   registration over the whole window. */
+.account-form {
+    max-width: 32rem;
+}
