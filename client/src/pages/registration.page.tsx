@@ -14,13 +14,11 @@ import FA from "../focus-anchor"
 import { useRepeatedAttempt } from "../hooks"
 import PasswordInput from "../password-input"
 import { getResponseMessage } from "../utils"
+import type { RegistrationAnswer } from "./registration.action"
 
 export default function Registration() {
     const { user } = useContext()
-    const response = useActionData() as {
-        success: boolean
-        message: string
-    }
+    const response = useActionData() as RegistrationAnswer | undefined
     // the answer of the previous attempt is outdated while a new one is on its way
     const submitting = useNavigation().state !== "idle"
     // set right away, the state above only follows with the next rendering
@@ -30,7 +28,12 @@ export default function Registration() {
     const [password, setPassword] = useState("")
     const [passwordRepetition, setPasswordRepetition] = useState("")
     const { t } = useTranslation()
-    const [altchaVerified, setAltchaVerified] = useState(false)
+    // A solution is only accepted once, whatever the server answers to the attempt that came
+    // with it. So every answer gets a captcha of its own.
+    const captcha = response?.success === false ? response.attempt : 0
+    // the captcha that got solved
+    const [solved, setSolved] = useState<number | null>(null)
+    const altchaVerified = solved === captcha
     // cannot register right now, but stays focusable
     const waiting = submitting || !altchaVerified
     // whether registering was tried with a field that is empty or wrong, which makes it say so
@@ -41,6 +44,7 @@ export default function Registration() {
     const passwordField = useRef<HTMLInputElement | null>(null)
     const repetitionField = useRef<HTMLInputElement | null>(null)
     const widget = useRef<CaptchaWidget | null>(null)
+    const button = useRef<HTMLButtonElement | null>(null)
     const repetitionError =
         complain && passwordRepetition === ""
             ? t("requiredField")
@@ -120,22 +124,25 @@ export default function Registration() {
 
     useEffect(() => {
         import("altcha")
+    }, [])
 
-        // Listen for Altcha verification
-        const interval = setInterval(() => {
-            const widget = document.querySelector("altcha-widget")
-            if (widget) {
-                widget.addEventListener("statechange", (e) => {
-                    // the verification expires, so follow every change
-                    // @ts-expect-error event type not typed
-                    setAltchaVerified(e.detail.state === "verified")
-                })
-                clearInterval(interval)
-            }
-        }, 100)
+    useEffect(() => {
+        const element = widget.current
 
-        return () => clearInterval(interval)
-    }, [setAltchaVerified])
+        // the captcha is only there while the form is
+        if (element === null) return
+
+        const onStateChange = (e: Event) => {
+            const state: unknown = (e as CustomEvent).detail?.state
+
+            // the verification expires, so follow every change
+            setSolved(state === "verified" ? captcha : null)
+        }
+
+        element.addEventListener("statechange", onStateChange)
+
+        return () => element.removeEventListener("statechange", onStateChange)
+    }, [captcha, available, succeeded])
 
     return (
         <>
@@ -258,6 +265,15 @@ export default function Registration() {
                                     submitted.current = true
                                     // whatever its key still brings is no further registration
                                     attemptSent()
+
+                                    // A refusal replaces the captcha, the focus must not disappear
+                                    // with it. It cannot get back in before the answer is there.
+                                    if (
+                                        widget.current?.contains(
+                                            document.activeElement,
+                                        )
+                                    )
+                                        button.current?.focus()
                                 }
                             }}
                         >
@@ -321,13 +337,21 @@ export default function Registration() {
                                 onChange={setPasswordRepetition}
                                 onBlur={() => setLeftRepetition(true)}
                             />
-                            <altcha-widget
-                                ref={widget}
-                                challengeurl="/api/altcha"
-                                name="altchaToken"
-                                auto="onfocus"
-                            />
+                            {/* A new one for every answer, the widget itself doesn't take a key.
+                                Nothing in it takes the focus while the answer is on its way. */}
+                            <div key={captcha} inert={submitting}>
+                                <altcha-widget
+                                    ref={widget}
+                                    challengeurl="/api/altcha"
+                                    name="altchaToken"
+                                    // The first one waits until somebody enters the form. Whoever
+                                    // got an answer is at it already, so the next one starts
+                                    // solving right away.
+                                    auto={captcha === 0 ? "onfocus" : "onload"}
+                                />
+                            </div>
                             <Button
+                                ref={button}
                                 variant="primary"
                                 type="submit"
                                 // Never disabled: that would drop the focus, and the button
