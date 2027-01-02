@@ -167,6 +167,21 @@ button.nav-link {
         display: inline-block;
         padding: 0.625rem 0;
     }
+
+    /* The pages of a list and the sliders are controls as well. */
+    .pagination {
+        --bs-pagination-padding-y: 0.5625rem;
+        flex-wrap: wrap;
+    }
+
+    .page-link {
+        min-width: 44px;
+        text-align: center;
+    }
+
+    .form-range {
+        min-height: 44px;
+    }
 }
 
 /* The hint about accounts is a long line. It must not stretch the fields of login and
