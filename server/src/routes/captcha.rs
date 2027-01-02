@@ -11,8 +11,16 @@ pub fn captcha_enabled() -> bool {
     env::var("ALTCHA_KEY").is_ok_and(|key| !key.is_empty())
 }
 
+/// A solution is a few hundred bytes long. Looking into one takes longer the longer it is,
+/// and the login does that while all other logins wait for it.
+const MAX_SOLUTION_LENGTH: usize = 2048;
+
 /// The challenge the given solution belongs to, if the solution is correct and still in time.
 fn solved_challenge(payload: &str, hmac: &str) -> Option<String> {
+    if payload.len() > MAX_SOLUTION_LENGTH {
+        return None;
+    }
+
     let solution = BASE64_STANDARD
         .decode(payload)
         .ok()
@@ -164,5 +172,25 @@ mod tests {
         ));
         // none of that used the solution up
         assert!(verify_once(&used, &solution(&first, 1234, ""), KEY));
+    }
+
+    #[test]
+    fn refuses_a_solution_that_is_far_too_long() {
+        let first = challenge(1234, 5);
+        let padded = |length: usize| {
+            solution(
+                &first,
+                1234,
+                &format!(r#","something":"{}""#, "a".repeat(length)),
+            )
+        };
+        let short = padded(100);
+
+        // what a client sends is far shorter than the limit
+        assert!(solution(&first, 1234, r#","took":12345"#).len() < MAX_SOLUTION_LENGTH / 4);
+        // something more doesn't hurt, so it is the length that refuses the last one
+        assert!(short.len() <= MAX_SOLUTION_LENGTH);
+        assert!(verify_once(&used(), &short, KEY));
+        assert!(!verify_once(&used(), &padded(MAX_SOLUTION_LENGTH), KEY));
     }
 }
