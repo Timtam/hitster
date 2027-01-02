@@ -397,7 +397,7 @@ export default function SlotSelector({ game }: { game: Game }) {
                     ) : (
                         ""
                     )}
-                    <div className="row mb-2">
+                    <div className="row mb-2 slot-row">
                         {game.players
                             .find((p) => p.turn_player === true)
                             ?.slots.map((slot) => {
@@ -451,7 +451,8 @@ export default function SlotSelector({ game }: { game: Game }) {
                                                 )
                                             }
                                         >
-                                            <div className="col-auto mb-2">
+                                            {/* a label, so that a finger may hit next to the radio button */}
+                                            <label className="col-auto mb-2 slot-target">
                                                 <input
                                                     className="form-check-input mb-2"
                                                     value={slot.id.toString()}
@@ -533,7 +534,7 @@ export default function SlotSelector({ game }: { game: Game }) {
                                                             : {}
                                                     }
                                                 />
-                                            </div>
+                                            </label>
                                         </OverlayTrigger>
                                         {slot.to_year !== 0 ? (
                                             <div

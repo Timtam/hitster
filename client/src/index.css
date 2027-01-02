@@ -168,6 +168,24 @@ button.nav-link {
         padding: 0.625rem 0;
     }
 
+    /* The radio button of a slot has no text next to it, so the room around it is its target. */
+    .slot-target {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .slot-target .form-check-input {
+        margin-bottom: 0 !important;
+    }
+
+    /* the years stand between the radio buttons, so they move to the middle with them */
+    .slot-row {
+        align-items: center;
+    }
+
     /* The pages of a list and the sliders are controls as well. */
     .pagination {
         --bs-pagination-padding-y: 0.5625rem;
