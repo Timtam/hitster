@@ -205,7 +205,24 @@ export default function Registration() {
                                 if (wrong !== null) {
                                     e.preventDefault()
                                     setComplain(true)
-                                    wrong.current?.focus()
+
+                                    // A field that has the focus already isn't read again when
+                                    // it gets the focus, so what is wrong with it has to be said.
+                                    if (
+                                        document.activeElement === wrong.current
+                                    )
+                                        EventManager.publish(
+                                            Events.notification,
+                                            {
+                                                text:
+                                                    wrong === repetitionField &&
+                                                    second !== ""
+                                                        ? t("passwordMismatch")
+                                                        : t("requiredField"),
+                                                toast: false,
+                                            } satisfies NotificationData,
+                                        )
+                                    else wrong.current?.focus()
                                 } else if (!altchaVerified) {
                                     e.preventDefault()
 

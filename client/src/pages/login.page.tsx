@@ -205,7 +205,15 @@ export default function Login() {
                         if (missing !== null) {
                             e.preventDefault()
                             setComplain(true)
-                            missing.current?.focus()
+
+                            // A field that has the focus already isn't read again when it gets
+                            // the focus, so what it is missing has to be said.
+                            if (document.activeElement === missing.current)
+                                EventManager.publish(Events.notification, {
+                                    text: t("requiredField"),
+                                    toast: false,
+                                } satisfies NotificationData)
+                            else missing.current?.focus()
                         } else if (waiting || submitted.current) {
                             e.preventDefault()
 
