@@ -97,14 +97,25 @@ export default function Login() {
         [t],
     )
 
+    // the captcha on the page right now, none once it is gone or the page was left
+    const shown = useRef<number | null>(null)
+
     useEffect(() => {
         // a new captcha
         said.current = null
+        shown.current = captcha
+
+        return () => {
+            shown.current = null
+        }
     }, [captcha])
 
     useEffect(() => {
         if (captcha !== null)
             import("altcha").catch(() => {
+                // the answer may come long after this captcha or the whole page is gone
+                if (shown.current !== captcha) return
+
                 setGaveUp(captcha)
                 // without the code of the widget nothing else on the page shows it
                 say("failed", true)
@@ -180,7 +191,10 @@ export default function Login() {
                         if (state === undefined) {
                             // the code of the widget didn't even arrive
                             said.current = null
-                            import("altcha").catch(() => say("failed", true))
+                            import("altcha").catch(() => {
+                                if (shown.current === captcha)
+                                    say("failed", true)
+                            })
                         } else if (
                             state !== "verifying" &&
                             state !== "verified"
