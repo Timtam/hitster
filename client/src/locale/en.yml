@@ -299,6 +299,7 @@ selectSlotFirst: Select a slot first
 serverError: The server sent an unexpected answer. Please try again later.
 settings: Settings
 sfxVolume: SFX Volume
+showPassword: Show password
 showResults: Show result {{start}} to {{end}} out of {{total}}
 skipHit: Skip this hit by paying one token
 skipHitNoToken: You need to pay a token to skip a hit

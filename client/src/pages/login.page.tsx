@@ -8,6 +8,7 @@ import { Form, useActionData, useNavigation } from "react-router"
 import Error from "../error"
 import { Events, NotificationData } from "../events"
 import FA from "../focus-anchor"
+import PasswordInput from "../password-input"
 import { getResponseMessage } from "../utils"
 import type { LoginFailure } from "./login.action"
 
@@ -267,33 +268,20 @@ export default function Login() {
                         </BsForm.Control.Feedback>
                     ) : null}
                 </BsForm.Group>
-                <BsForm.Group controlId="formBasicPassword">
-                    <BsForm.Label>{t("password")}</BsForm.Label>
-                    <BsForm.Control
-                        ref={passwordField}
-                        type="password"
-                        name="password"
-                        required
-                        autoComplete="current-password"
-                        value={password}
-                        isInvalid={complain && password === ""}
-                        aria-invalid={complain && password === ""}
-                        aria-describedby={
-                            complain && password === ""
-                                ? "formBasicPassword-error"
-                                : undefined
-                        }
-                        onChange={(evt) => setPassword(evt.target.value)}
-                    />
-                    {complain && password === "" ? (
-                        <BsForm.Control.Feedback
-                            type="invalid"
-                            id="formBasicPassword-error"
-                        >
-                            {t("requiredField")}
-                        </BsForm.Control.Feedback>
-                    ) : null}
-                </BsForm.Group>
+                <PasswordInput
+                    id="formBasicPassword"
+                    name="password"
+                    label={t("password")}
+                    autoComplete="current-password"
+                    value={password}
+                    error={
+                        complain && password === ""
+                            ? t("requiredField")
+                            : undefined
+                    }
+                    inputRef={passwordField}
+                    onChange={setPassword}
+                />
                 {captcha !== null ? (
                     // A new one for every answer, the widget itself doesn't take a key. Nothing
                     // in it takes the focus while the answer that replaces it is on its way.

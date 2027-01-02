@@ -10,6 +10,7 @@ import { useContext } from "../context"
 import Error from "../error"
 import { Events, NotificationData } from "../events"
 import FA from "../focus-anchor"
+import PasswordInput from "../password-input"
 import { getResponseMessage } from "../utils"
 
 export default function Registration() {
@@ -143,31 +144,21 @@ export default function Registration() {
                                 }
                             />
                         </BsForm.Group>
-                        <BsForm.Group controlId="formBasicPassword">
-                            <BsForm.Label>{t("password")}</BsForm.Label>
-                            <BsForm.Control
-                                type="password"
-                                name="password"
-                                required
-                                autoComplete="new-password"
-                                value={password}
-                                onChange={(evt) =>
-                                    setPassword(evt.target.value)
-                                }
-                            />
-                        </BsForm.Group>
-                        <BsForm.Group controlId="formBasicPasswordRepeat">
-                            <BsForm.Label>{t("repeatPassword")}</BsForm.Label>
-                            <BsForm.Control
-                                type="password"
-                                required
-                                autoComplete="new-password"
-                                value={passwordRepetition}
-                                onChange={(evt) =>
-                                    setPasswordRepetition(evt.target.value)
-                                }
-                            />
-                        </BsForm.Group>
+                        <PasswordInput
+                            id="formBasicPassword"
+                            name="password"
+                            label={t("password")}
+                            autoComplete="new-password"
+                            value={password}
+                            onChange={setPassword}
+                        />
+                        <PasswordInput
+                            id="formBasicPasswordRepeat"
+                            label={t("repeatPassword")}
+                            autoComplete="new-password"
+                            value={passwordRepetition}
+                            onChange={setPasswordRepetition}
+                        />
                         <altcha-widget
                             challengeurl="/api/altcha"
                             name="altchaToken"

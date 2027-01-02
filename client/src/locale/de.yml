@@ -303,6 +303,7 @@ selectSlotFirst: Wähle erst eine Möglichkeit
 serverError: Der Server hat unerwartet geantwortet. Bitte versuche es später erneut.
 settings: Einstellungen
 sfxVolume: Lautstärke der Sound Effekte
+showPassword: Passwort anzeigen
 showResults: Zeige Ergebnis {{start}} bis {{end}} von {{total}}
 skipHit: Überspringe diesen Hit, indem du einen Chip bezahlst
 skipHitNoToken: Du musst einen Chip bezahlen können, um einen Hit zu überspringen
