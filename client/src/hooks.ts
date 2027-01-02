@@ -59,8 +59,11 @@ export const useModalShown = (): boolean => {
 // counts as one more, which costs no more than hearing what is missing a second time.
 //
 // An attempt that sent the form is a request to the server, so its key has to be known for
-// as long as it is down: the first repeat of a key takes up to a second, every further one up
-// to 400 ms. Whatever comes in that close to it is the same attempt and sends nothing.
+// as long as it is down. The first repeat of a key takes up to a second. Every further one
+// takes up to half a second, which is a USB keyboard at the slowest rate Windows offers, plus
+// what a screen reader needs to pass it on. Whatever comes in that close is the same attempt
+// and sends nothing. Keys that repeat even more slowly, as some aids for slow hands make
+// them, are not covered.
 export const useRepeatedAttempt = (): [() => boolean, () => void] => {
     const last = useRef(Number.NEGATIVE_INFINITY)
     // up to when the key that sent the form counts as still being down
@@ -74,7 +77,7 @@ export const useRepeatedAttempt = (): [() => boolean, () => void] => {
 
             last.current = now
             // the next repeat may take until then, however long the key is down already
-            if (stillHeld) held.current = Math.max(held.current, now + 500)
+            if (stillHeld) held.current = Math.max(held.current, now + 800)
 
             return repeated
         }, []),
