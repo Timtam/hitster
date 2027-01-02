@@ -710,14 +710,14 @@ export default function Browser() {
                             ) : null}
                             <Form.Group className="mb-2">
                                 <Button
-                                    aria-expanded={false}
+                                    aria-haspopup="dialog"
                                     onClick={(e) => {
                                         e.preventDefault()
                                         setShowPackFilter(true)
                                     }}
                                 >
                                     {t("pack", {
-                                        count: availablePacks.length,
+                                        count: 2,
                                     }) +
                                         ": " +
                                         `${packs.length} / ${availablePacks.length}`}
@@ -823,7 +823,7 @@ export default function Browser() {
                                     ) : null}
                                     <td>
                                         <Button
-                                            aria-expanded={false}
+                                            aria-haspopup="dialog"
                                             onClick={() =>
                                                 setShowPacksModal((v) => {
                                                     v[i] = true

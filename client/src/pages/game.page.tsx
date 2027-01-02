@@ -758,7 +758,7 @@ export default function Game() {
                 )}
                 <Button
                     className="me-2"
-                    aria-expanded={false}
+                    aria-haspopup="dialog"
                     aria-keyshortcuts={t("gameSettingsShortcut")}
                     aria-label={
                         detect()?.name === "firefox"
@@ -816,7 +816,7 @@ export default function Game() {
                                 <td>
                                     <Button
                                         disabled={p.hits.length === 0}
-                                        aria-expanded="false"
+                                        aria-haspopup="dialog"
                                         onClick={() =>
                                             setShowHits((h) => {
                                                 h[i] = true
@@ -867,7 +867,7 @@ export default function Game() {
                 </tbody>
             </Table>
             <Button
-                aria-expanded="false"
+                aria-haspopup="dialog"
                 disabled={
                     game.mode !== GameMode.Local ||
                     game.state !== GameState.Open

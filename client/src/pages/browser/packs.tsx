@@ -215,7 +215,7 @@ export default function PacksModal({
                 {selected && user?.permissions.write_packs ? (
                     <>
                         <Button
-                            aria-expanded={false}
+                            aria-haspopup="dialog"
                             onClick={() => setShowCreatePackModal(true)}
                         >
                             {t("createPack")}
