@@ -88,7 +88,7 @@ filtered: Filtered
 finalScore: "And here are the final results:"
 first: First
 game: Game
-gameActions: "Game actions:"
+gameActions: Game actions
 gameAlreadyRunning: The game is already running
 gameEnded: The game ended!
 gameGone: "The game doesn't exist anymore."

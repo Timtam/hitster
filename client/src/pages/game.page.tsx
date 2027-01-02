@@ -702,81 +702,84 @@ export default function Game() {
                     setShowLeaveGameQuestion(false)
                 }}
             />
-            <p>{t("gameActions")}</p>
-            <Button
-                className="me-2"
-                disabled={!isPlayer && !canJoin}
-                onClick={joinOrLeaveGame}
-                aria-keyshortcuts={
-                    isPlayer
-                        ? t("leaveGameShortcut")
+            <div role="group" aria-labelledby="game-actions">
+                <p id="game-actions">{t("gameActions")}</p>
+                <Button
+                    className="me-2"
+                    disabled={!isPlayer && !canJoin}
+                    onClick={joinOrLeaveGame}
+                    aria-keyshortcuts={
+                        isPlayer
+                            ? t("leaveGameShortcut")
+                            : canJoin
+                              ? t("joinGameShortcut")
+                              : undefined
+                    }
+                >
+                    {isPlayer
+                        ? t("leaveGame")
                         : canJoin
-                          ? t("joinGameShortcut")
-                          : undefined
-                }
-            >
-                {isPlayer
-                    ? t("leaveGame")
-                    : canJoin
-                      ? t("joinGame")
-                      : game.mode === GameMode.Local
-                        ? t("joinGameLocal")
-                        : t("gameAlreadyRunning")}
-            </Button>
-            {game.players.find((p) => p.id === user?.id)?.creator ? (
-                <>
-                    <Button
-                        className="me-2"
-                        disabled={!canStartOrStopGame()}
-                        onClick={startOrStopGame}
-                        aria-keyshortcuts={
-                            canStartOrStopGame()
+                          ? t("joinGame")
+                          : game.mode === GameMode.Local
+                            ? t("joinGameLocal")
+                            : t("gameAlreadyRunning")}
+                </Button>
+                {game.players.find((p) => p.id === user?.id)?.creator ? (
+                    <>
+                        <Button
+                            className="me-2"
+                            disabled={!canStartOrStopGame()}
+                            onClick={startOrStopGame}
+                            aria-keyshortcuts={
+                                canStartOrStopGame()
+                                    ? game.state !== GameState.Open
+                                        ? t("stopGameShortcut")
+                                        : t("startGameShortcut")
+                                    : undefined
+                            }
+                            aria-label={
+                                detect()?.name === "firefox" &&
+                                canStartOrStopGame()
+                                    ? game.state !== GameState.Open
+                                        ? `${t("stopGameShortcut")} ${t("stopGame")}`
+                                        : `${t("startGameShortcut")} ${t("startGame")}`
+                                    : undefined
+                            }
+                        >
+                            {canStartOrStopGame()
                                 ? game.state !== GameState.Open
-                                    ? t("stopGameShortcut")
-                                    : t("startGameShortcut")
-                                : undefined
-                        }
-                        aria-label={
-                            detect()?.name === "firefox" && canStartOrStopGame()
-                                ? game.state !== GameState.Open
-                                    ? `${t("stopGameShortcut")} ${t("stopGame")}`
-                                    : `${t("startGameShortcut")} ${t("startGame")}`
-                                : undefined
-                        }
-                    >
-                        {canStartOrStopGame()
-                            ? game.state !== GameState.Open
-                                ? t("stopGame")
-                                : t("startGame")
-                            : t("startGameNotEnoughPlayers")}
-                    </Button>
-                </>
-            ) : (
-                ""
-            )}
-            <Button
-                className="me-2"
-                aria-expanded={false}
-                aria-keyshortcuts={t("gameSettingsShortcut")}
-                aria-label={
-                    detect()?.name === "firefox"
-                        ? `${t("gameSettingsShortcut")} ${t("gameSettings")}`
-                        : undefined
-                }
-                onClick={() => setShowSettings(true)}
-            >
-                {t("gameSettings")}
-            </Button>
-            <GameSettings
-                show={showSettings}
-                game={game}
-                editable={
-                    game.state === GameState.Open &&
-                    (game.players.find((p) => p.id === user?.id)?.creator ??
-                        false) === true
-                }
-                onHide={() => setShowSettings(false)}
-            />
+                                    ? t("stopGame")
+                                    : t("startGame")
+                                : t("startGameNotEnoughPlayers")}
+                        </Button>
+                    </>
+                ) : (
+                    ""
+                )}
+                <Button
+                    className="me-2"
+                    aria-expanded={false}
+                    aria-keyshortcuts={t("gameSettingsShortcut")}
+                    aria-label={
+                        detect()?.name === "firefox"
+                            ? `${t("gameSettingsShortcut")} ${t("gameSettings")}`
+                            : undefined
+                    }
+                    onClick={() => setShowSettings(true)}
+                >
+                    {t("gameSettings")}
+                </Button>
+                <GameSettings
+                    show={showSettings}
+                    game={game}
+                    editable={
+                        game.state === GameState.Open &&
+                        (game.players.find((p) => p.id === user?.id)?.creator ??
+                            false) === true
+                    }
+                    onHide={() => setShowSettings(false)}
+                />
+            </div>
             <h3 className="h5">{t("player", { count: 2 })}</h3>
             <Table responsive>
                 <thead>
