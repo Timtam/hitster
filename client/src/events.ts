@@ -51,7 +51,11 @@ export interface NotificationData {
     text: string | JSX.Element
     interruptTts?: boolean
     toast?: boolean
-    /** asked when the text gets its turn: what is outdated by then is not said any more */
+    /**
+     * Asked when the text gets its turn: what is outdated by then is not said any more. Asked
+     * again while the text stands in the output, where the same text after it would change
+     * nothing and so would not be said.
+     */
     outdated?: () => boolean
 }
 

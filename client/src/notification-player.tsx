@@ -20,6 +20,8 @@ import {
 interface SpeechEvent {
     text: string
     outdated?: () => boolean
+    // it was put off by a turn, see where that is done
+    late?: boolean
 }
 
 const TIMER_DURATION: number = 150
@@ -57,13 +59,15 @@ export default function NotificationPlayer({ user }: { user: User | null }) {
 
         // The same text again changes nothing, so nothing would be said. Where the one that
         // stands there is outdated, the new one is something else that happens to read
-        // the same. It follows one turn later, after the output was emptied.
+        // the same. It follows one turn later, after the output was emptied. That makes it
+        // stand there later than a text does otherwise, so the same goes for what follows it.
         if (
-            standing.current?.outdated?.() &&
+            (standing.current?.outdated?.() || standing.current?.late) &&
             standing.current.text === events.current[0].text
         ) {
             if (output.current) output.current.textContent = ""
             standing.current = null
+            events.current[0].late = true
             timer.current = setTimeout(handleSpeechEvent, TIMER_DURATION)
             return
         }
