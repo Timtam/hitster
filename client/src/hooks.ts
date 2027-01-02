@@ -1,12 +1,5 @@
 import EventManager from "@lomray/event-manager"
-import {
-    Fragment,
-    createElement,
-    useCallback,
-    useEffect,
-    useRef,
-    useState,
-} from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 import { Events, NotificationData } from "./events"
 
@@ -96,6 +89,8 @@ export const useRepeatedAttempt = (): [
     const attempted = useRef(Number.NEGATIVE_INFINITY)
     // what was said since the attempt the repeats belong to
     const said = useRef<NotificationData[]>([])
+    // how many attempts had something new to say
+    const attempts = useRef(0)
     const again = useRef<ReturnType<typeof setTimeout> | null>(null)
     // saying something again is nothing new to remember
     const repeating = useRef(false)
@@ -124,24 +119,20 @@ export const useRepeatedAttempt = (): [
 
         if (said.current.length > 0)
             again.current = setTimeout(() => {
-                const texts = said.current.map((e) => e.text)
+                const attempt = attempts.current
 
                 again.current = null
                 repeating.current = true
 
-                // As one text: whatever of it still waited for its turn when the next
-                // attempt is made would be said after that one.
-                EventManager.publish(Events.notification, {
-                    text: texts.every((text) => typeof text === "string")
-                        ? texts.join(" ")
-                        : createElement(
-                              Fragment,
-                              null,
-                              ...texts.flatMap((text) => [text, " "]),
-                          ),
-                    // it was shown the first time
-                    toast: false,
-                } satisfies NotificationData)
+                for (const e of said.current)
+                    EventManager.publish(Events.notification, {
+                        ...e,
+                        // it was shown the first time
+                        toast: false,
+                        // What still waits for its turn when the next attempt is made
+                        // would be said after that one.
+                        outdated: () => attempts.current !== attempt,
+                    } satisfies NotificationData)
 
                 repeating.current = false
             }, 600)
@@ -165,6 +156,7 @@ export const useRepeatedAttempt = (): [
                 if (again.current !== null) clearTimeout(again.current)
                 again.current = null
                 said.current = []
+                attempts.current++
             }
 
             return repeated

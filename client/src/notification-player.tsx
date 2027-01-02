@@ -19,6 +19,7 @@ import {
 
 interface SpeechEvent {
     text: string
+    outdated?: () => boolean
 }
 
 const TIMER_DURATION: number = 150
@@ -42,6 +43,9 @@ export default function NotificationPlayer({ user }: { user: User | null }) {
     }
 
     const handleSpeechEvent = useCallback(function handleSpeechEvent() {
+        // what waited for its turn may have nothing to say any more
+        while (events.current[0]?.outdated?.()) events.current.shift()
+
         if (events.current.length === 0) {
             if (output.current) output.current.textContent = ""
             timer.current = null
@@ -66,6 +70,7 @@ export default function NotificationPlayer({ user }: { user: User | null }) {
                         typeof e.text === "string"
                             ? e.text
                             : nodeToString(e.text),
+                    outdated: e.outdated,
                 } satisfies SpeechEvent)
                 if (e.toast !== false)
                     toast(

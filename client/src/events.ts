@@ -51,6 +51,8 @@ export interface NotificationData {
     text: string | JSX.Element
     interruptTts?: boolean
     toast?: boolean
+    /** asked when the text gets its turn: what is outdated by then is not said any more */
+    outdated?: () => boolean
 }
 
 export interface JoinedGameData {
