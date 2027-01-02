@@ -1,5 +1,12 @@
 import EventManager from "@lomray/event-manager"
-import { useCallback, useEffect, useRef, useState } from "react"
+import {
+    Fragment,
+    createElement,
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from "react"
 import { useNavigate } from "react-router"
 import { Events, NotificationData } from "./events"
 
@@ -60,7 +67,7 @@ export const useModalShown = (): boolean => {
 // As long as nothing was sent, what follows the attempt before faster than somebody could have
 // changed anything is the same attempt. The first repeat of a key comes later than that and
 // counts as one more. That costs hearing what is missing a second time, or it is the attempt
-// that sends, when the captcha got solved meanwhile.
+// that sends, when the captcha got solved or the request on its way got answered meanwhile.
 //
 // An attempt that sent the form is a request to the server, so its key has to be known for
 // as long as it is down. The first repeat of a key takes up to a second. Every further one
@@ -73,6 +80,10 @@ export const useModalShown = (): boolean => {
 // So whoever holds the key hears little of what the attempt had to say. Once the key is up,
 // it is said again. That takes a form the repeats still arrive at: what is said when the form
 // is gone, as after a registration that worked, is only said once.
+//
+// A repeat the browser reports belongs to the attempt when it follows it the way the repeats
+// of one key do. No request depends on that, so there is time for the keys that wait two
+// seconds for their first repeat, as some systems can be set to.
 export const useRepeatedAttempt = (): [
     () => boolean,
     () => void,
@@ -113,15 +124,24 @@ export const useRepeatedAttempt = (): [
 
         if (said.current.length > 0)
             again.current = setTimeout(() => {
+                const texts = said.current.map((e) => e.text)
+
                 again.current = null
                 repeating.current = true
 
-                for (const e of said.current)
-                    EventManager.publish(Events.notification, {
-                        ...e,
-                        // it was shown the first time
-                        toast: false,
-                    } satisfies NotificationData)
+                // As one text: whatever of it still waited for its turn when the next
+                // attempt is made would be said after that one.
+                EventManager.publish(Events.notification, {
+                    text: texts.every((text) => typeof text === "string")
+                        ? texts.join(" ")
+                        : createElement(
+                              Fragment,
+                              null,
+                              ...texts.flatMap((text) => [text, " "]),
+                          ),
+                    // it was shown the first time
+                    toast: false,
+                } satisfies NotificationData)
 
                 repeating.current = false
             }, 600)
@@ -134,8 +154,8 @@ export const useRepeatedAttempt = (): [
             const repeated = stillHeld || now - last.current < 300
 
             last.current = now
-            // the first repeat of its key takes up to a second
-            attempted.current = now + 1200
+            // where the browser reports them, the first repeat may take two seconds
+            attempted.current = now + 2200
             // the next repeat may take until then, however long the key is down already
             if (stillHeld) held.current = Math.max(held.current, now + 800)
 
