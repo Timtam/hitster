@@ -281,79 +281,87 @@ export default function Hit() {
                 }}
             />
             <Form onSubmit={(e) => e.preventDefault()}>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="hit-title">
                     {editing ? (
-                        <Form.Control
-                            type="input"
-                            placeholder={t("title")}
-                            value={editingHit.title}
-                            onChange={(e) => {
-                                const title = e.currentTarget.value
-                                setEditingHit((h) => {
-                                    h.title = title
-                                })
-                            }}
-                        />
+                        <>
+                            <Form.Label>{t("title")}</Form.Label>
+                            <Form.Control
+                                type="text"
+                                value={editingHit.title}
+                                onChange={(e) => {
+                                    const title = e.currentTarget.value
+                                    setEditingHit((h) => {
+                                        h.title = title
+                                    })
+                                }}
+                            />
+                        </>
                     ) : (
                         <Form.Text muted>
                             {t("title") + ": " + hit.title}
                         </Form.Text>
                     )}
                 </Form.Group>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="hit-artist">
                     {editing ? (
-                        <Form.Control
-                            type="input"
-                            placeholder={t("artist")}
-                            value={editingHit.artist}
-                            onChange={(e) => {
-                                const artist = e.currentTarget.value
-                                setEditingHit((h) => {
-                                    h.artist = artist
-                                })
-                            }}
-                        />
+                        <>
+                            <Form.Label>{t("artist")}</Form.Label>
+                            <Form.Control
+                                type="text"
+                                value={editingHit.artist}
+                                onChange={(e) => {
+                                    const artist = e.currentTarget.value
+                                    setEditingHit((h) => {
+                                        h.artist = artist
+                                    })
+                                }}
+                            />
+                        </>
                     ) : (
                         <Form.Text muted>
                             {t("artist") + ": " + hit.artist}
                         </Form.Text>
                     )}
                 </Form.Group>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="hit-year">
                     {editing ? (
-                        <NumberInput
-                            title={t("year")}
-                            min={1}
-                            required
-                            aria-invalid={editingHit.year < 1}
-                            isInvalid={editingHit.year < 1}
-                            blankZero
-                            value={editingHit.year}
-                            onChange={(year) =>
-                                setEditingHit((h) => {
-                                    h.year = year
-                                })
-                            }
-                        />
+                        <>
+                            <Form.Label>{t("year")}</Form.Label>
+                            <NumberInput
+                                min={1}
+                                required
+                                aria-invalid={editingHit.year < 1}
+                                isInvalid={editingHit.year < 1}
+                                blankZero
+                                value={editingHit.year}
+                                onChange={(year) =>
+                                    setEditingHit((h) => {
+                                        h.year = year
+                                    })
+                                }
+                            />
+                        </>
                     ) : (
                         <Form.Text muted>
                             {t("year") + ": " + hit.year}
                         </Form.Text>
                     )}
                 </Form.Group>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="hit-belongs-to">
                     {editing ? (
-                        <Form.Control
-                            type="input"
-                            placeholder={t("belongsTo")}
-                            value={editingHit.belongs_to}
-                            onChange={(e) => {
-                                const belongsTo = e.currentTarget.value
-                                setEditingHit((h) => {
-                                    h.belongs_to = belongsTo
-                                })
-                            }}
-                        />
+                        <>
+                            <Form.Label>{t("belongsTo")}</Form.Label>
+                            <Form.Control
+                                type="text"
+                                value={editingHit.belongs_to}
+                                onChange={(e) => {
+                                    const belongsTo = e.currentTarget.value
+                                    setEditingHit((h) => {
+                                        h.belongs_to = belongsTo
+                                    })
+                                }}
+                            />
+                        </>
                     ) : (
                         <Form.Text muted>
                             {t("belongsTo") +
@@ -403,10 +411,10 @@ export default function Hit() {
                     </ul>
                 </Form.Group>
                 {editing ? (
-                    <Form.Group className="mb-2">
+                    <Form.Group className="mb-2" controlId="hit-url">
+                        <Form.Label>{t("youtubeUrl")}</Form.Label>
                         <Form.Control
-                            type="input"
-                            placeholder={t("youtubeUrl")}
+                            type="text"
                             isInvalid={!isUrlValid}
                             aria-invalid={!isUrlValid}
                             aria-errormessage={
@@ -433,16 +441,6 @@ export default function Hit() {
                         >
                             {t("youtubeUrlInvalid")}
                         </Form.Text>
-                        <NumberInput
-                            title={t("playbackOffset")}
-                            min={0}
-                            value={editingHit.playback_offset}
-                            onChange={(offset) =>
-                                setEditingHit((h) => {
-                                    h.playback_offset = offset
-                                })
-                            }
-                        />
                     </Form.Group>
                 ) : (
                     <YouTube
@@ -454,6 +452,22 @@ export default function Hit() {
                             },
                         }}
                     />
+                )}
+                {editing ? (
+                    <Form.Group className="mb-2" controlId="hit-offset">
+                        <Form.Label>{t("playbackOffset")}</Form.Label>
+                        <NumberInput
+                            min={0}
+                            value={editingHit.playback_offset}
+                            onChange={(offset) =>
+                                setEditingHit((h) => {
+                                    h.playback_offset = offset
+                                })
+                            }
+                        />
+                    </Form.Group>
+                ) : (
+                    ""
                 )}
                 {editing ? (
                     <div className="mb-2">

@@ -46,11 +46,10 @@ export default function CreateHit() {
                 <h2>{t("createHit")}</h2>
             </FA>
             <Form onSubmit={(e) => e.preventDefault()}>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="hit-title">
                     <Form.Label>{t("title")}</Form.Label>
                     <Form.Control
-                        type="input"
-                        placeholder={t("title")}
+                        type="text"
                         value={editingHit.title}
                         onChange={(e) => {
                             const title = e.currentTarget.value
@@ -60,11 +59,10 @@ export default function CreateHit() {
                         }}
                     />
                 </Form.Group>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="hit-artist">
                     <Form.Label>{t("artist")}</Form.Label>
                     <Form.Control
-                        type="input"
-                        placeholder={t("artist")}
+                        type="text"
                         value={editingHit.artist}
                         onChange={(e) => {
                             const artist = e.currentTarget.value
@@ -74,10 +72,9 @@ export default function CreateHit() {
                         }}
                     />
                 </Form.Group>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="hit-year">
                     <Form.Label>{t("year")}</Form.Label>
                     <NumberInput
-                        title={t("year")}
                         min={1}
                         required
                         aria-invalid={editingHit.year < 1}
@@ -91,11 +88,10 @@ export default function CreateHit() {
                         }
                     />
                 </Form.Group>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="hit-belongs-to">
                     <Form.Label>{t("belongsTo")}</Form.Label>
                     <Form.Control
-                        type="input"
-                        placeholder={t("belongsTo")}
+                        type="text"
                         value={editingHit.belongs_to}
                         onChange={(e) => {
                             const belongsTo = e.currentTarget.value
@@ -131,11 +127,10 @@ export default function CreateHit() {
                             ))}
                     </ul>
                 </Form.Group>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="hit-url">
                     <Form.Label>{t("youtubeUrl")}</Form.Label>
                     <Form.Control
-                        type="input"
-                        placeholder={t("youtubeUrl")}
+                        type="text"
                         isInvalid={!isUrlValid}
                         aria-invalid={!isUrlValid}
                         aria-errormessage={
@@ -162,9 +157,10 @@ export default function CreateHit() {
                     >
                         {t("youtubeUrlInvalid")}
                     </Form.Text>
+                </Form.Group>
+                <Form.Group className="mb-2" controlId="hit-offset">
                     <Form.Label>{t("playbackOffset")}</Form.Label>
                     <NumberInput
-                        title={t("playbackOffset")}
                         min={0}
                         value={editingHit.playback_offset}
                         onChange={(offset) =>
