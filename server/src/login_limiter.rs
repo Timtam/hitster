@@ -111,8 +111,7 @@ impl Attempts {
             // This doesn't hold against everything. Whoever keeps the table full of entries at
             // a limit gets the entries below it forgotten, the own ones included, and so keeps
             // guessing without a captcha. That takes thousands of networks, or a server that
-            // doesn't know addresses, and hundreds of requests per guess, which is more than
-            // solving the captcha costs.
+            // doesn't know addresses, and thousands of requests per second without a break.
             let mut least_used = self
                 .times
                 .iter()
