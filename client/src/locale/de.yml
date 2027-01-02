@@ -226,6 +226,7 @@ noShortcut: Alt+Umschalt+N
 noone: niemand
 nooneWins: Niemand hat dieses Spiel gewonnen.
 notLoggedIn: Nicht angemeldet
+numberOutOfRange: Gib eine ganze Zahl von {{min}} bis {{max}} ein.
 open: geöffnet
 otherClaimedHit: >-
     <0>{{player}}</0> hat sich einen Hit genommen. Das war <1>{{title}}</1> von

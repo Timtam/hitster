@@ -21,6 +21,87 @@ import {
 import GameService from "../../services/games.service"
 import HitService from "../../services/hits.service"
 
+/** the whole number a field holds, if it holds one within its range */
+function parseSetting(value: string, min: number, max: number): number | null {
+    const number = Number(value)
+
+    return value.trim() !== "" &&
+        Number.isInteger(number) &&
+        number >= min &&
+        number <= max
+        ? number
+        : null
+}
+
+/**
+ * A field for a whole number within a range. While typing it may hold anything. What it
+ * holds is never corrected or dropped without a word: the field says what is wrong with it,
+ * once it was left or once saving was tried.
+ */
+function NumberSetting({
+    id,
+    label,
+    help,
+    value,
+    min,
+    max,
+    disabled,
+    complain,
+    onChange,
+}: {
+    id: string
+    label: string
+    help: string
+    value: string
+    min: number
+    max: number
+    disabled: boolean
+    complain: boolean
+    onChange: (value: string) => void
+}) {
+    const { t } = useTranslation()
+    const [left, setLeft] = useState(false)
+    const invalid =
+        !disabled &&
+        (left || complain) &&
+        parseSetting(value, min, max) === null
+
+    return (
+        <>
+            <p id={`${id}-help`}>{help}</p>
+            <Form.Group className="mb-2" controlId={id}>
+                <Form.Label>{label}</Form.Label>
+                <Form.Control
+                    type="number"
+                    inputMode="numeric"
+                    min={min}
+                    max={max}
+                    disabled={disabled}
+                    value={value}
+                    isInvalid={invalid}
+                    aria-invalid={invalid}
+                    aria-describedby={
+                        invalid ? `${id}-help ${id}-error` : `${id}-help`
+                    }
+                    onChange={(e) => onChange(e.currentTarget.value)}
+                    onBlur={() => setLeft(true)}
+                />
+                {invalid ? (
+                    <Form.Control.Feedback type="invalid" id={`${id}-error`}>
+                        {t("numberOutOfRange", { min, max })}
+                    </Form.Control.Feedback>
+                ) : null}
+            </Form.Group>
+        </>
+    )
+}
+
+const NUMBER_SETTINGS = {
+    goal: { id: "game-settings-goal", min: 1, max: 255 },
+    startTokens: { id: "game-settings-start-tokens", min: 0, max: 255 },
+    hitDuration: { id: "game-settings-hit-duration", min: 1, max: 255 },
+} as const
+
 export default function GameSettings({
     game,
     editable,
@@ -34,9 +115,11 @@ export default function GameSettings({
 }) {
     const sorter = useMemo(() => natsort(), [])
     const { t } = useTranslation()
-    const [goal, setGoal] = useState(0)
-    const [startTokens, setStartTokens] = useState(0)
-    const [hitDuration, setHitDuration] = useState(0)
+    const [goal, setGoal] = useState("")
+    const [startTokens, setStartTokens] = useState("")
+    const [hitDuration, setHitDuration] = useState("")
+    // whether saving was tried with a number that is none, which makes its field say so
+    const [complain, setComplain] = useState(false)
     const [hitSelection, setHitSelection] = useState<HitSelection>(
         HitSelection.Random,
     )
@@ -48,9 +131,10 @@ export default function GameSettings({
 
     useEffect(() => {
         if (!show) {
-            setGoal(game.goal)
-            setStartTokens(game.start_tokens)
-            setHitDuration(game.hit_duration)
+            setGoal(game.goal.toString())
+            setStartTokens(game.start_tokens.toString())
+            setHitDuration(game.hit_duration.toString())
+            setComplain(false)
             setPacks(game.packs)
             setHitSelection(game.hit_selection)
         }
@@ -109,89 +193,43 @@ export default function GameSettings({
                                 <Col>
                                     <h2 className="h4">{t("gameSettings")}</h2>
                                     <Form>
-                                        <p>{t("gameSettingsHitGoal")}</p>
-                                        <Form.Group className="mb-2">
-                                            <Form.Label>{t("goal")}</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min={1}
-                                                placeholder={t("goal")}
-                                                disabled={!editable}
-                                                value={goal}
-                                                onChange={(e) =>
-                                                    setGoal(
-                                                        e.currentTarget
-                                                            .value === ""
-                                                            ? 1
-                                                            : parseInt(
-                                                                  e
-                                                                      .currentTarget
-                                                                      .value,
-                                                                  10,
-                                                              ),
-                                                    )
-                                                }
-                                            />
-                                        </Form.Group>
-                                        <p>{t("gameSettingsStartTokens")}</p>
-                                        <Form.Group className="mb-2">
-                                            <Form.Label>
-                                                {t("startTokens")}
-                                            </Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min={0}
-                                                placeholder={t("startTokens")}
-                                                value={startTokens}
-                                                disabled={!editable}
-                                                onChange={(e) =>
-                                                    setStartTokens(
-                                                        e.currentTarget
-                                                            .value === ""
-                                                            ? 0
-                                                            : parseInt(
-                                                                  e
-                                                                      .currentTarget
-                                                                      .value,
-                                                                  10,
-                                                              ),
-                                                    )
-                                                }
-                                            />
-                                        </Form.Group>
-                                        <p>{t("gameSettingsHitDuration")}</p>
-                                        <Form.Group className="mb-2">
-                                            <Form.Label>
-                                                {t("hitDuration")}
-                                            </Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                min={1}
-                                                placeholder={t("hitDuration")}
-                                                value={hitDuration}
-                                                disabled={!editable}
-                                                onChange={(e) =>
-                                                    setHitDuration(
-                                                        e.currentTarget
-                                                            .value === ""
-                                                            ? 1
-                                                            : parseInt(
-                                                                  e
-                                                                      .currentTarget
-                                                                      .value,
-                                                                  10,
-                                                              ),
-                                                    )
-                                                }
-                                            />
-                                        </Form.Group>
-                                        <p>
+                                        <NumberSetting
+                                            {...NUMBER_SETTINGS.goal}
+                                            label={t("goal")}
+                                            help={t("gameSettingsHitGoal")}
+                                            value={goal}
+                                            disabled={!editable}
+                                            complain={complain}
+                                            onChange={setGoal}
+                                        />
+                                        <NumberSetting
+                                            {...NUMBER_SETTINGS.startTokens}
+                                            label={t("startTokens")}
+                                            help={t("gameSettingsStartTokens")}
+                                            value={startTokens}
+                                            disabled={!editable}
+                                            complain={complain}
+                                            onChange={setStartTokens}
+                                        />
+                                        <NumberSetting
+                                            {...NUMBER_SETTINGS.hitDuration}
+                                            label={t("hitDuration")}
+                                            help={t("gameSettingsHitDuration")}
+                                            value={hitDuration}
+                                            disabled={!editable}
+                                            complain={complain}
+                                            onChange={setHitDuration}
+                                        />
+                                        <p id="game-settings-hit-selection-help">
                                             {t("gameSettingsHitSelection")}
                                         </p>
-                                        <Form.Group className="mb-2">
-                                            <Form.Label>
+                                        <fieldset
+                                            className="mb-2"
+                                            aria-describedby="game-settings-hit-selection-help"
+                                        >
+                                            <legend className="form-label fs-6">
                                                 {t("hitSelection")}
-                                            </Form.Label>
+                                            </legend>
                                             {(
                                                 [
                                                     HitSelection.Random,
@@ -217,7 +255,7 @@ export default function GameSettings({
                                                     }
                                                 />
                                             ))}
-                                        </Form.Group>
+                                        </fieldset>
                                     </Form>
                                     <hr />
                                 </Col>
@@ -320,16 +358,61 @@ export default function GameSettings({
                                     <Button
                                         disabled={!editable}
                                         onClick={async () => {
+                                            const numbers = {
+                                                goal: parseSetting(
+                                                    goal,
+                                                    NUMBER_SETTINGS.goal.min,
+                                                    NUMBER_SETTINGS.goal.max,
+                                                ),
+                                                startTokens: parseSetting(
+                                                    startTokens,
+                                                    NUMBER_SETTINGS.startTokens
+                                                        .min,
+                                                    NUMBER_SETTINGS.startTokens
+                                                        .max,
+                                                ),
+                                                hitDuration: parseSetting(
+                                                    hitDuration,
+                                                    NUMBER_SETTINGS.hitDuration
+                                                        .min,
+                                                    NUMBER_SETTINGS.hitDuration
+                                                        .max,
+                                                ),
+                                            }
+                                            const wrong = (
+                                                [
+                                                    "goal",
+                                                    "startTokens",
+                                                    "hitDuration",
+                                                ] as const
+                                            ).find(
+                                                (name) =>
+                                                    numbers[name] === null,
+                                            )
+
+                                            // nothing is saved while a number is none. The first field
+                                            // that is wrong gets the focus, it says what it needs
+                                            if (wrong !== undefined) {
+                                                setComplain(true)
+                                                document
+                                                    .getElementById(
+                                                        NUMBER_SETTINGS[wrong]
+                                                            .id,
+                                                    )
+                                                    ?.focus()
+                                                return
+                                            }
+
                                             const gs = new GameService()
                                             try {
                                                 await gs.update(
                                                     game.id,
                                                     GameSettingsEntity.parse({
-                                                        goal: goal,
+                                                        goal: numbers.goal,
                                                         hit_duration:
-                                                            hitDuration,
+                                                            numbers.hitDuration,
                                                         start_tokens:
-                                                            startTokens,
+                                                            numbers.startTokens,
                                                         packs: packs,
                                                         hit_selection:
                                                             hitSelection,
