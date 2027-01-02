@@ -114,7 +114,9 @@ export default function Navigation({
                                 </Nav.Item>
                                 <Nav.Item>
                                     <Nav.Link
-                                        aria-expanded="false"
+                                        as="button"
+                                        type="button"
+                                        aria-haspopup="dialog"
                                         onClick={() => setWelcome("false")}
                                     >
                                         {t("welcome")}
@@ -122,7 +124,9 @@ export default function Navigation({
                                 </Nav.Item>
                                 <Nav.Item>
                                     <Nav.Link
-                                        aria-expanded="false"
+                                        as="button"
+                                        type="button"
+                                        aria-haspopup="dialog"
                                         onClick={() => setShowShortcuts(true)}
                                     >
                                         {t("keyboardShortcut", { count: 2 })}
@@ -130,7 +134,9 @@ export default function Navigation({
                                 </Nav.Item>
                                 <Nav.Item>
                                     <Nav.Link
-                                        aria-expanded="false"
+                                        as="button"
+                                        type="button"
+                                        aria-haspopup="dialog"
                                         onClick={() => setShowSettings(true)}
                                     >
                                         {t("settings")}

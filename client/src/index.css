@@ -95,3 +95,11 @@ body:has([data-bs-theme="dark"]) {
     appearance: none;
     scroll-margin: 4rem 0;
 }
+
+/* Entries of the navigation that open a dialog are buttons. They line up with the links
+   around them. */
+button.nav-link {
+    width: 100%;
+    text-align: start;
+    white-space: nowrap;
+}
