@@ -187,6 +187,10 @@ export default function Login() {
                     // the checkbox of the captcha otherwise, move the focus there, and the widget
                     // would answer with a dialog.
                     noValidate
+                    // a key that is held down is one attempt, not thirty a second
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter" && e.repeat) e.preventDefault()
+                    }}
                     onSubmit={(e) => {
                         // The browser doesn't check the form, so the page names what is missing
                         // itself: the first empty field gets the focus and says so. What counts is

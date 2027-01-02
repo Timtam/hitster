@@ -177,6 +177,11 @@ export default function Registration() {
                             // The page checks the form itself. The browser would stop at the
                             // checkbox of the captcha otherwise and move the focus there.
                             noValidate
+                            // a key that is held down is one attempt, not thirty a second
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && e.repeat)
+                                    e.preventDefault()
+                            }}
                             onSubmit={(e) => {
                                 if (submitting || submitted.current) {
                                     e.preventDefault()
