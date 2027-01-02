@@ -103,3 +103,68 @@ button.nav-link {
     text-align: start;
     white-space: nowrap;
 }
+
+/* A double tap on a button must not zoom the page. */
+.btn {
+    touch-action: manipulation;
+}
+
+/* On a touch screen every control is at least 44 pixels high, so that a finger hits it. Where
+   Bootstrap builds the height from a padding, the padding grows, which keeps the text in the
+   middle also where the control is a link or a label. */
+@media (pointer: coarse) {
+    .btn,
+    .nav-link,
+    .dropdown-item,
+    .form-control,
+    .form-select,
+    .navbar-toggler,
+    .btn-close {
+        min-height: 44px;
+    }
+
+    .btn:not(.btn-sm):not(.btn-lg) {
+        --bs-btn-padding-y: 0.5625rem;
+    }
+
+    .nav-link {
+        --bs-nav-link-padding-y: 0.625rem;
+    }
+
+    .dropdown-item {
+        --bs-dropdown-item-padding-y: 0.625rem;
+    }
+
+    .navbar-toggler,
+    .btn-close {
+        box-sizing: border-box;
+        min-width: 44px;
+    }
+
+    /* iOS zooms into the page when a field with a smaller font gets the focus */
+    .form-control,
+    .form-select {
+        font-size: max(1rem, 16px);
+    }
+
+    /* A checkbox or a radio button grows, and its label becomes the rest of the target. */
+    .form-check-input {
+        width: 1.5rem;
+        height: 1.5rem;
+        margin-top: 0;
+    }
+
+    .form-check {
+        padding-left: 2.25rem;
+    }
+
+    .form-check .form-check-input {
+        margin-top: 0.625rem;
+        margin-left: -2.25rem;
+    }
+
+    .form-check-label {
+        display: inline-block;
+        padding: 0.625rem 0;
+    }
+}
