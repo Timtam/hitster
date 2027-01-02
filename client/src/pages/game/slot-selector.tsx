@@ -451,8 +451,23 @@ export default function SlotSelector({ game }: { game: Game }) {
                                                 )
                                             }
                                         >
-                                            {/* a label, so that a finger may hit next to the radio button */}
-                                            <label className="col-auto mb-2 slot-target">
+                                            <div
+                                                className="col-auto mb-2 slot-target"
+                                                // A finger may hit next to the radio button. The room
+                                                // around it is no label: a screen reader takes an empty
+                                                // label for the name of the button and drops the real one.
+                                                onClick={(e) => {
+                                                    if (
+                                                        e.target ===
+                                                        e.currentTarget
+                                                    )
+                                                        e.currentTarget
+                                                            .querySelector(
+                                                                "input",
+                                                            )
+                                                            ?.click()
+                                                }}
+                                            >
                                                 <input
                                                     className="form-check-input mb-2"
                                                     value={slot.id.toString()}
@@ -534,7 +549,7 @@ export default function SlotSelector({ game }: { game: Game }) {
                                                             : {}
                                                     }
                                                 />
-                                            </label>
+                                            </div>
                                         </OverlayTrigger>
                                         {slot.to_year !== 0 ? (
                                             <div
