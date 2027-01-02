@@ -38,7 +38,8 @@ export default function PasswordInput({
     return (
         <Form.Group controlId={id}>
             <Form.Label>{label}</Form.Label>
-            <InputGroup hasValidation>
+            {/* Bootstrap takes the last child for the error text as soon as the group says it has one */}
+            <InputGroup hasValidation={error !== undefined}>
                 <Form.Control
                     ref={inputRef}
                     type={shown ? "text" : "password"}
