@@ -65,6 +65,10 @@ export default function Login() {
     const [solved, setSolved] = useState<number | null>(null)
     // cannot log in right now, but stays focusable
     const waiting = submitting || (captcha !== null && solved !== captcha)
+    // the captcha that gave up
+    const [gaveUp, setGaveUp] = useState<number | null>(null)
+    // Login gives a captcha that gave up another try, so it must not look out of order then
+    const unavailable = waiting && (submitting || gaveUp !== captcha)
 
     // a finished attempt allows the next one
     useEffect(() => {
@@ -86,7 +90,8 @@ export default function Login() {
                         ? "loginCaptchaSolved"
                         : "loginCaptchaFailed",
                 ),
-                toast: false,
+                // without the code of the widget nothing else on the page shows a failure
+                toast: what === "failed",
             } satisfies NotificationData)
         },
         [t],
@@ -98,7 +103,11 @@ export default function Login() {
     }, [captcha])
 
     useEffect(() => {
-        if (captcha !== null) import("altcha").catch(() => say("failed"))
+        if (captcha !== null)
+            import("altcha").catch(() => {
+                setGaveUp(captcha)
+                say("failed")
+            })
     }, [captcha, say])
 
     // the widget only takes this kind of reference
@@ -115,6 +124,7 @@ export default function Login() {
 
             // the solution expires, so follow every change
             setSolved(state === "verified" ? captcha : null)
+            setGaveUp(state === "error" || state === "expired" ? captcha : null)
 
             if (state === "verified") say("solved")
             // the widget gives up without saying so and doesn't try again on its own
@@ -221,8 +231,8 @@ export default function Login() {
                     variant="primary"
                     type="submit"
                     // not disabled while waiting, that would drop the focus
-                    className={waiting ? "disabled" : undefined}
-                    aria-disabled={waiting}
+                    className={unavailable ? "disabled" : undefined}
+                    aria-disabled={unavailable}
                     disabled={username.length === 0 || password.length === 0}
                 >
                     {t("login")}
