@@ -75,7 +75,10 @@ export default function ReportHitIssueModal({
                         e.preventDefault()
                     }}
                 >
-                    <Form.Group className="mb-3">
+                    <Form.Group
+                        className="mb-3"
+                        controlId="report-issue-message"
+                    >
                         <Form.Label>{t("issueMessageLabel")}</Form.Label>
                         <Form.Control
                             as="textarea"
