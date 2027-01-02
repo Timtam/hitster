@@ -80,7 +80,7 @@ export default function Login() {
     // replaces its solution every few minutes.
     const said = useRef<"solved" | "failed" | null>(null)
     const say = useCallback(
-        (what: "solved" | "failed") => {
+        (what: "solved" | "failed", toast: boolean = false) => {
             if (said.current === what) return
 
             said.current = what
@@ -90,8 +90,8 @@ export default function Login() {
                         ? "loginCaptchaSolved"
                         : "loginCaptchaFailed",
                 ),
-                // without the code of the widget nothing else on the page shows a failure
-                toast: what === "failed",
+                // spoken only unless asked for, the widget shows how far it is itself
+                toast,
             } satisfies NotificationData)
         },
         [t],
@@ -106,7 +106,8 @@ export default function Login() {
         if (captcha !== null)
             import("altcha").catch(() => {
                 setGaveUp(captcha)
-                say("failed")
+                // without the code of the widget nothing else on the page shows it
+                say("failed", true)
             })
     }, [captcha, say])
 
@@ -179,7 +180,7 @@ export default function Login() {
                         if (state === undefined) {
                             // the code of the widget didn't even arrive
                             said.current = null
-                            import("altcha").catch(() => say("failed"))
+                            import("altcha").catch(() => say("failed", true))
                         } else if (
                             state !== "verifying" &&
                             state !== "verified"
