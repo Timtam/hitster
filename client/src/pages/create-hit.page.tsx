@@ -1,7 +1,13 @@
 import { Helmet } from "@dr.pogodin/react-helmet"
 import EventManager from "@lomray/event-manager"
 import natsort from "natsort"
-import { type FormEvent, useMemo, useRef, useState } from "react"
+import {
+    type FocusEvent,
+    type FormEvent,
+    useMemo,
+    useRef,
+    useState,
+} from "react"
 import Button from "react-bootstrap/Button"
 import Form from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
@@ -101,7 +107,12 @@ export default function CreateHit() {
                         onInput={(e: FormEvent<HTMLInputElement>) =>
                             setYearUnreadable(e.currentTarget.validity.badInput)
                         }
-                        onBlur={() => setLeftYear(true)}
+                        // A browser may clear what it cannot read when the field is left. That is no
+                        // input, so ask again.
+                        onBlur={(e: FocusEvent<HTMLInputElement>) => {
+                            setYearUnreadable(e.currentTarget.validity.badInput)
+                            setLeftYear(true)
+                        }}
                     />
                     {yearWrong ? (
                         <Form.Control.Feedback
