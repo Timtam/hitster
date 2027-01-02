@@ -5,7 +5,7 @@ import Button from "react-bootstrap/Button"
 import BsForm from "react-bootstrap/Form"
 import Spinner from "react-bootstrap/Spinner"
 import { useTranslation } from "react-i18next"
-import { Form, useActionData, useNavigation } from "react-router"
+import { Form, Link, useActionData, useNavigation } from "react-router"
 import type { CaptchaWidget } from "../captcha"
 import { useContext } from "../context"
 import Error from "../error"
@@ -78,6 +78,30 @@ export default function Registration() {
         }
     }, [])
 
+    const succeeded = response?.success === true
+    const heading = useRef<HTMLElement | null>(null)
+    // once is enough here as well
+    const saidSuccess = useRef(false)
+
+    useEffect(() => {
+        if (!succeeded || saidSuccess.current) return
+
+        saidSuccess.current = true
+        EventManager.publish(Events.notification, {
+            text: t("registrationSuccessful"),
+            // it is on the page already
+            toast: false,
+        } satisfies NotificationData)
+
+        // The form is gone, and the focus went with its button. It continues at the heading,
+        // unless it is somewhere else on the page by now.
+        if (
+            document.activeElement === null ||
+            document.activeElement === document.body
+        )
+            heading.current?.focus()
+    }, [succeeded, t])
+
     // The hint shows up without moving the focus, so say it as well.
     // Once is enough, changing the language must not repeat it.
     const announced = useRef(false)
@@ -116,11 +140,18 @@ export default function Registration() {
             <Helmet>
                 <title>{t("register")} - Hitster</title>
             </Helmet>
-            <FA>
+            <FA ref={heading}>
                 <h2>{t("register")}</h2>
             </FA>
-            {response && response.success === true ? (
-                <p>{t("registrationSuccessful")}</p>
+            {succeeded ? (
+                <>
+                    <div className="alert alert-success">
+                        {t("registrationSuccessful")}
+                    </div>
+                    <Link to="/" className="btn btn-primary">
+                        {t("gameLobby")}
+                    </Link>
+                </>
             ) : available === false ? (
                 <p>{t("registrationDisabled")}</p>
             ) : available === null ? (
