@@ -9,6 +9,7 @@ import { Form, useActionData, useNavigation } from "react-router"
 import { useContext } from "../context"
 import Error from "../error"
 import { Events, NotificationData } from "../events"
+import FA from "../focus-anchor"
 import { getResponseMessage } from "../utils"
 
 export default function Registration() {
@@ -95,6 +96,9 @@ export default function Registration() {
             <Helmet>
                 <title>{t("register")} - Hitster</title>
             </Helmet>
+            <FA>
+                <h2>{t("register")}</h2>
+            </FA>
             {response && response.success === true ? (
                 <p>{t("registrationSuccessful")}</p>
             ) : available === false ? (

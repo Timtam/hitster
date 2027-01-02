@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 import { Form, useActionData, useNavigation } from "react-router"
 import Error from "../error"
 import { Events, NotificationData } from "../events"
+import FA from "../focus-anchor"
 import { getResponseMessage } from "../utils"
 import type { LoginFailure } from "./login.action"
 
@@ -157,6 +158,9 @@ export default function Login() {
             <Helmet>
                 <title>{t("login")} - Hitster</title>
             </Helmet>
+            <FA>
+                <h2>{t("login")}</h2>
+            </FA>
             <Error
                 text={
                     !failed || refusal === null
