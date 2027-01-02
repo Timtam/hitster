@@ -332,16 +332,11 @@ export default function Navigation({
                                     })}
                                     className="me-auto"
                                 >
-                                    <NavDropdown.Item
-                                        as={NavLink}
-                                        eventKey="/login"
-                                        to="/login"
-                                    >
+                                    <NavDropdown.Item as={NavLink} to="/login">
                                         {t("login")}
                                     </NavDropdown.Item>
                                     <NavDropdown.Item
                                         as={NavLink}
-                                        eventKey="/register"
                                         to="/register"
                                     >
                                         {t("register")}
