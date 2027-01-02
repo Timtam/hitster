@@ -307,6 +307,14 @@ export default function PacksModal({
                                         <>
                                             <Col sm={2}>
                                                 <Button
+                                                    aria-haspopup="dialog"
+                                                    aria-label={t(
+                                                        "editPackNamed",
+                                                        { pack: p.name },
+                                                    )}
+                                                    title={t("editPackNamed", {
+                                                        pack: p.name,
+                                                    })}
                                                     onClick={() =>
                                                         setShowEditPackModal(
                                                             (s) => {
@@ -316,13 +324,22 @@ export default function PacksModal({
                                                     }
                                                 >
                                                     <BsFillPencilFill
-                                                        title={t("edit")}
+                                                        aria-hidden={true}
                                                         size="2em"
                                                     />
                                                 </Button>
                                             </Col>
                                             <Col sm={2}>
                                                 <Button
+                                                    aria-haspopup="dialog"
+                                                    aria-label={t(
+                                                        "deletePackNamed",
+                                                        { pack: p.name },
+                                                    )}
+                                                    title={t(
+                                                        "deletePackNamed",
+                                                        { pack: p.name },
+                                                    )}
                                                     onClick={() =>
                                                         setShowDeletePackModal(
                                                             (s) => {
@@ -332,7 +349,7 @@ export default function PacksModal({
                                                     }
                                                 >
                                                     <BsFillTrash3Fill
-                                                        title={t("delete")}
+                                                        aria-hidden={true}
                                                         size="2em"
                                                     />
                                                 </Button>

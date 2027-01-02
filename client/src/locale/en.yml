@@ -47,6 +47,7 @@ deleteHitQuestion: Do you really want to delete this hit?
 deleteIssue: Delete issue
 deleteIssueQuestion: Do you really want to delete this issue?
 deletePack: Delete pack
+deletePackNamed: "Delete: {{pack}}"
 deletePackQuestion: Do you really want to delete this pack?
 descending: Descending
 dontIntercept: Don't intercept
@@ -63,6 +64,7 @@ dragOverDroppable: "{{draggable}} moved over {{droppable}}"
 dragStart: Started dragging {{draggable}}
 edit: Edit
 editPack: Edit pack
+editPackNamed: "Edit: {{pack}}"
 error: Error
 exportHits: Export hits
 features: Features
