@@ -197,7 +197,9 @@ export default function Hit() {
                                 yt_id: match !== null ? match[1] : hit.yt_id,
                             })
                             setYoutubeUrl(url)
-                            setLeftUrl(false)
+                            // a stored address is an entry that is finished, so a wrong one
+                            // says so at once and not only after the field was visited
+                            setLeftUrl(match === null)
                             setLeftYear(false)
                             setEditing(true)
                         }}
