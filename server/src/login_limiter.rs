@@ -102,10 +102,17 @@ impl Attempts {
         });
 
         if self.times.len() >= MAX_ENTRIES {
-            // Still full, so somebody owns lots of addresses. Forgetting a tenth at once keeps
-            // this from happening with every single attempt. The entries with the fewest
-            // attempts go first: an entry that is at its limit gets no new attempts, so going
-            // by age would forget exactly the entries that keep somebody waiting.
+            // Still full, so somebody owns lots of addresses, or the server cannot tell them
+            // apart. Forgetting a tenth at once keeps this from happening with every single
+            // attempt. The entries with the fewest attempts go first: an entry that is at its
+            // limit gets no new attempts, so going by age would forget exactly the entries
+            // that keep somebody waiting.
+            //
+            // This doesn't hold against everything. Whoever keeps the table full of entries at
+            // a limit gets the entries below it forgotten, the own ones included, and so keeps
+            // guessing without a captcha. That takes thousands of networks, or a server that
+            // doesn't know addresses, and hundreds of requests per guess, which is more than
+            // solving the captcha costs.
             let mut least_used = self
                 .times
                 .iter()
