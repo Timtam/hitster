@@ -216,6 +216,7 @@ name: Name
 navigation: Navigation
 next: Next
 "no": "No"
+noGames: There are no games yet. Create one!
 noHitAvailable: No hit available
 noIssues: No issues reported.
 noShortcut: Alt+Shift+N

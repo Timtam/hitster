@@ -232,6 +232,11 @@ export default function Lobby() {
                     </tr>
                 </thead>
                 <tbody>
+                    {games?.length === 0 ? (
+                        <tr>
+                            <td colSpan={4}>{t("noGames")}</td>
+                        </tr>
+                    ) : null}
                     {games?.map((game) => {
                         return (
                             <tr key={`game-${game.id}`}>

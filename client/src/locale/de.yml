@@ -220,6 +220,7 @@ name: Name
 navigation: Navigation
 next: Nächste
 "no": Nein
+noGames: Es gibt noch keine Spiele. Erstelle eins!
 noHitAvailable: Kein Hit verfügbar
 noIssues: Keine Probleme gemeldet.
 noShortcut: Alt+Umschalt+N
