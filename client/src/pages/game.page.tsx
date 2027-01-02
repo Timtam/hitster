@@ -50,6 +50,7 @@ import GameEndScreen from "./game/end-screen"
 import { HitPlayer } from "./game/hit-player"
 import HitsView from "./game/hits-view"
 import LeaveGameQuestion from "./game/leave-game-question"
+import PermanentShortcuts from "./game/permanent-shortcuts"
 import GameSettings from "./game/settings"
 import SlotSelector from "./game/slot-selector"
 
@@ -1033,6 +1034,7 @@ export default function Game() {
                 </DropdownButton>
             )}
             <SlotSelector game={game} />
+            <PermanentShortcuts game={game} />
             {gameEndedState !== null ? (
                 <GameEndScreen
                     game={gameEndedState}

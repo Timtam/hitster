@@ -15,6 +15,10 @@ import type { Game, Slot } from "../../entities"
 import { GameMode, GameState, Player, PlayerState } from "../../entities"
 import { Events, NotificationData, SlotSelectedData } from "../../events"
 import GameService from "../../services/games.service"
+import {
+    actionPlayer as findActionPlayer,
+    actionRequired as findActionRequired,
+} from "./action"
 
 export default function SlotSelector({ game }: { game: Game }) {
     const { user } = useContext()
@@ -34,33 +38,15 @@ export default function SlotSelector({ game }: { game: Game }) {
             ? selectedKeySlot
             : "0"
 
-    const actionPlayer = useCallback((): Player | null => {
-        if (game.state === GameState.Open) return null
+    const actionPlayer = useCallback(
+        (): Player | null => findActionPlayer(game, user),
+        [game, user],
+    )
 
-        const me = game.players.find((p) => p.id === user?.id)
-
-        if (game.mode !== GameMode.Local)
-            return me?.state !== PlayerState.Waiting ? (me ?? null) : null
-        else {
-            return game.state === GameState.Guessing
-                ? (game.players.find((p) => p.turn_player) ?? null)
-                : game.state === GameState.Intercepting
-                  ? (game.players
-                        .concat(game.players)
-                        .slice(
-                            (game.players.findIndex((p) => p.turn_player) ??
-                                -1) + 1,
-                        )
-                        .find((p) => p.state === PlayerState.Intercepting) ??
-                    null)
-                  : (game.players.find((p) => p.creator) ?? null)
-        }
-    }, [game.mode, game.state, game.players, user])
-
-    const actionRequired = useCallback((): PlayerState => {
-        if (user === null) return PlayerState.Waiting
-        return actionPlayer()?.state ?? PlayerState.Waiting
-    }, [actionPlayer, user])
+    const actionRequired = useCallback(
+        (): PlayerState => findActionRequired(game, user),
+        [game, user],
+    )
 
     const joinString = (parts: string[]): string => {
         if (parts.length === 1) return parts[0]
@@ -251,54 +237,6 @@ export default function SlotSelector({ game }: { game: Game }) {
             },
         }
 
-        const handleConfirmYes = {
-            onPressed: (e: BrowserKeyComboEvent) => {
-                e.finalKeyEvent.preventDefault()
-
-                if (actionRequired() !== PlayerState.Confirming) return
-
-                confirm(true)
-            },
-        }
-
-        const handleConfirmNo = {
-            onPressed: (e: BrowserKeyComboEvent) => {
-                e.finalKeyEvent.preventDefault()
-
-                if (actionRequired() !== PlayerState.Confirming) return
-
-                confirm(false)
-            },
-        }
-
-        const handleReadPlayerStats = Array.from({ length: 10 }, (_, i) => ({
-            onPressed: (e: BrowserKeyComboEvent) => {
-                e.finalKeyEvent.preventDefault()
-                if (!game.players[i]) {
-                    return
-                }
-
-                EventManager.publish(Events.notification, {
-                    toast: false,
-                    interruptTts: true,
-                    text: t("playerStatsNotification", {
-                        player: game.players[i].name,
-                        hits: game.players[i].hits.length,
-                        tokens: game.players[i].tokens,
-                    }),
-                } satisfies NotificationData)
-            },
-        }))
-
-        if (game.state !== GameState.Open) {
-            for (let i = 0; i < 10; i++) {
-                bindKeyCombo(
-                    "alt + shift + @Digit" + (i !== 9 ? i + 1 : 0).toString(),
-                    handleReadPlayerStats[i],
-                )
-            }
-        }
-
         if (
             game.state !== GameState.Confirming &&
             game.state !== GameState.Open
@@ -308,33 +246,14 @@ export default function SlotSelector({ game }: { game: Game }) {
             bindKeyCombo("alt + shift + Backspace", handleResetSlot)
             bindKeyCombo("alt + shift + Enter", handleGuess)
         }
-        bindKeyCombo("alt + shift + y", handleConfirmYes)
-        bindKeyCombo("alt + shift + n", handleConfirmNo)
 
         return () => {
             unbindKeyCombo("alt + shift + ArrowUp", handlePreviousSlot)
             unbindKeyCombo("alt + shift + ArrowDown", handleNextSlot)
             unbindKeyCombo("alt + shift + Backspace", handleResetSlot)
             unbindKeyCombo("alt + shift + Enter", handleGuess)
-            unbindKeyCombo("alt + shift + y", handleConfirmYes)
-            unbindKeyCombo("alt + shift + n", handleConfirmNo)
-
-            for (let i = 0; i < 10; i++) {
-                unbindKeyCombo(
-                    "alt + shift + @Digit" + (i !== 9 ? i + 1 : 0).toString(),
-                    handleReadPlayerStats[i],
-                )
-            }
         }
-    }, [
-        actionRequired,
-        confirm,
-        game.players,
-        game.state,
-        guess,
-        selectedKeySlot,
-        t,
-    ])
+    }, [actionRequired, game.players, game.state, guess, selectedKeySlot, t])
 
     if (game.state === GameState.Open)
         return <h2 className="h4">{t("gameNotStarted")}</h2>
