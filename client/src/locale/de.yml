@@ -141,6 +141,7 @@ hitUnknown: Der Hit ist derzeit unbekannt, du musst wohl warten, bis er aufgedec
 hit_one: Hit
 hit_other: Hits
 hitsForPlayer: Hits für {{player}}
+hitsOfGoal: "Hits: {{hits}} von {{goal}}"
 howToPlay: Wie wird gespielt?
 issue: >-
     Für Lob, Kritik oder Fehlermeldungen, eröffne bitte ein <0>Issue auf

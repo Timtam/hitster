@@ -140,6 +140,7 @@ hitUnknown: The hit is currently unknown, you'll have to wait for it to be revea
 hit_one: Hit
 hit_other: Hits
 hitsForPlayer: Hits for {{player}}
+hitsOfGoal: "Hits: {{hits}} of {{goal}}"
 howToPlay: How to play the game
 issue: For bug reports and general feedback please open a <0>GitHub issue</0>.
 issueMessageLabel: Issue message

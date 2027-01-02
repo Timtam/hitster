@@ -780,7 +780,9 @@ export default function Game() {
                     onHide={() => setShowSettings(false)}
                 />
             </div>
-            <h3 className="h5">{t("player", { count: 2 })}</h3>
+            <h3 className="h5">
+                {t("player", { count: 2 })} ({game.players.length})
+            </h3>
             <Table responsive>
                 <thead>
                     <tr>
@@ -821,8 +823,10 @@ export default function Game() {
                                             })
                                         }
                                     >
-                                        {t("hit", { count: 2 }) +
-                                            `: ${p.hits.length}`}
+                                        {t("hitsOfGoal", {
+                                            hits: p.hits.length,
+                                            goal: game.goal,
+                                        })}
                                     </Button>
                                     <HitsView
                                         show={showHits[i]}
