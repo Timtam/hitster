@@ -126,6 +126,10 @@ export default function Login() {
             setSolved(state === "verified" ? captcha : null)
             setGaveUp(state === "error" || state === "expired" ? captcha : null)
 
+            // another try may fail aloud again, also one started with the checkbox of the widget
+            if (state === "verifying" && said.current === "failed")
+                said.current = null
+
             if (state === "verified") say("solved")
             // the widget gives up without saying so and doesn't try again on its own
             else if (state === "error" || state === "expired") say("failed")
