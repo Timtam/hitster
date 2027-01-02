@@ -120,32 +120,37 @@ export default function CreateHit() {
                         }}
                     />
                 </Form.Group>
-                <Form.Group className="mb-2">
-                    <Form.Text muted>{t("pack", { count: 2 })}</Form.Text>
-                    <ul>
+                <fieldset className="mb-2">
+                    <legend className="form-label fs-6">
+                        {t("pack", { count: 2 })}
+                    </legend>
+                    <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-1">
                         {availablePacks
                             .toSorted((a, b) => sorter(a.name, b.name))
                             .map((p) => (
-                                <Form.Check
-                                    type="checkbox"
-                                    label={p.name}
-                                    id={`pack-${p.id}`}
-                                    key={`pack-${p.id}`}
-                                    checked={editingHit.packs.includes(p.id)}
-                                    onChange={() =>
-                                        setEditingHit((h) => {
-                                            if (h.packs.includes(p.id))
-                                                h.packs.splice(
-                                                    h.packs.indexOf(p.id),
-                                                    1,
-                                                )
-                                            else h.packs.push(p.id)
-                                        })
-                                    }
-                                />
+                                <div className="col" key={`pack-${p.id}`}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        label={p.name}
+                                        id={`pack-${p.id}`}
+                                        checked={editingHit.packs.includes(
+                                            p.id,
+                                        )}
+                                        onChange={() =>
+                                            setEditingHit((h) => {
+                                                if (h.packs.includes(p.id))
+                                                    h.packs.splice(
+                                                        h.packs.indexOf(p.id),
+                                                        1,
+                                                    )
+                                                else h.packs.push(p.id)
+                                            })
+                                        }
+                                    />
+                                </div>
                             ))}
-                    </ul>
-                </Form.Group>
+                    </div>
+                </fieldset>
                 <Form.Group className="mb-2" controlId="hit-url">
                     <Form.Label>
                         {t("youtubeUrl")} <span aria-hidden={true}>*</span>

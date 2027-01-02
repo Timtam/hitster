@@ -391,46 +391,58 @@ export default function Hit() {
                         </Form.Text>
                     )}
                 </Form.Group>
-                <Form.Group className="mb-2">
-                    <Form.Text muted>{t("pack", { count: 2 })}</Form.Text>
-                    <ul>
-                        {editing
-                            ? availablePacks
-                                  .toSorted((a, b) => sorter(a.name, b.name))
-                                  .map((p) => (
-                                      <Form.Check
-                                          type="checkbox"
-                                          label={p.name}
-                                          id={`pack-${p.id}`}
-                                          key={`pack-${p.id}`}
-                                          checked={editingHit.packs.includes(
-                                              p.id,
-                                          )}
-                                          onChange={() =>
-                                              setEditingHit((h) => {
-                                                  if (h.packs.includes(p.id))
-                                                      h.packs.splice(
-                                                          h.packs.indexOf(p.id),
-                                                          1,
-                                                      )
-                                                  else h.packs.push(p.id)
-                                              })
-                                          }
-                                      />
-                                  ))
-                            : availablePacks
-                                  // skips packs which are not part of the loaded list
-                                  .filter((p) => hit.packs.includes(p.id))
-                                  .toSorted((a, b) => sorter(a.name, b.name))
-                                  .map((p) => (
-                                      <li key={`pack-${p.id}`}>
-                                          <Link
-                                              to={`/hits/?packs=${p.id}`}
-                                          >{`${p.name}`}</Link>
-                                      </li>
-                                  ))}
-                    </ul>
-                </Form.Group>
+                {editing ? (
+                    <fieldset className="mb-2">
+                        <legend className="form-label fs-6">
+                            {t("pack", { count: 2 })}
+                        </legend>
+                        <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-1">
+                            {availablePacks
+                                .toSorted((a, b) => sorter(a.name, b.name))
+                                .map((p) => (
+                                    <div className="col" key={`pack-${p.id}`}>
+                                        <Form.Check
+                                            type="checkbox"
+                                            label={p.name}
+                                            id={`pack-${p.id}`}
+                                            checked={editingHit.packs.includes(
+                                                p.id,
+                                            )}
+                                            onChange={() =>
+                                                setEditingHit((h) => {
+                                                    if (h.packs.includes(p.id))
+                                                        h.packs.splice(
+                                                            h.packs.indexOf(
+                                                                p.id,
+                                                            ),
+                                                            1,
+                                                        )
+                                                    else h.packs.push(p.id)
+                                                })
+                                            }
+                                        />
+                                    </div>
+                                ))}
+                        </div>
+                    </fieldset>
+                ) : (
+                    <Form.Group className="mb-2">
+                        <Form.Text muted>{t("pack", { count: 2 })}</Form.Text>
+                        <ul>
+                            {availablePacks
+                                // skips packs which are not part of the loaded list
+                                .filter((p) => hit.packs.includes(p.id))
+                                .toSorted((a, b) => sorter(a.name, b.name))
+                                .map((p) => (
+                                    <li key={`pack-${p.id}`}>
+                                        <Link
+                                            to={`/hits/?packs=${p.id}`}
+                                        >{`${p.name}`}</Link>
+                                    </li>
+                                ))}
+                        </ul>
+                    </Form.Group>
+                )}
                 {editing ? (
                     <Form.Group className="mb-2" controlId="hit-url">
                         <Form.Label>
