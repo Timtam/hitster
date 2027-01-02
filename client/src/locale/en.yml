@@ -288,8 +288,8 @@ reorderInstructions: >-
     space or enter again to drop the item in its new position, or press escape
     to cancel.
 repeatPassword: Repeat password
-requiredField: Please fill in this field.
 reportIssue: Report issue
+requiredField: Please fill in this field.
 running: Running
 save: Save
 search: Search

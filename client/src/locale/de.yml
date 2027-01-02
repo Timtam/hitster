@@ -292,8 +292,8 @@ reorderInstructions: >-
     bewegen. Drücke die Leertaste oder Enter, um den Eintrag zu platzieren, oder
     Escape, um abzubrechen.
 repeatPassword: Passwort wiederholen
-requiredField: Bitte fülle dieses Feld aus.
 reportIssue: Problem melden
+requiredField: Bitte fülle dieses Feld aus.
 running: läuft
 save: Speichern
 search: Suche
