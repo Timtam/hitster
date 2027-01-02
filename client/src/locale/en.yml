@@ -371,7 +371,7 @@ welcomeText: >-
     guess when a certain song was released, but don't worry, its not as hard as
     it sounds. Read on to find out what its all about.
 year: Year
-yearInvalid: The year has to be at least 1.
+yearInvalid: Enter the year as a whole number of 1 or more.
 "yes": "Yes"
 yesShortcut: Alt+Shift+Y
 youClaimedHit: >-
