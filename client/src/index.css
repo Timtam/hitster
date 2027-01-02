@@ -184,6 +184,12 @@ button.nav-link {
     }
 }
 
+/* Edge brings its own button that shows a password. The field has one already, and the two
+   would not know of each other. */
+input[type="password"]::-ms-reveal {
+    display: none;
+}
+
 /* The hint about accounts is a long line. It must not stretch the fields of login and
    registration over the whole window. */
 .account-form {
