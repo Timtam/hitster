@@ -1014,7 +1014,7 @@ export default function Game() {
                 <DropdownButton
                     as={ButtonGroup}
                     title={
-                        game.players.every((p) => canClaim(p))
+                        game.players.some((p) => canClaim(p))
                             ? t("claimHit")
                             : t("cannotClaimHit")
                     }
