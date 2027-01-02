@@ -456,7 +456,10 @@ export default function SlotSelector({ game }: { game: Game }) {
                                                 // A finger may hit next to the radio button. The room
                                                 // around it is no label: a screen reader takes an empty
                                                 // label for the name of the button and drops the real one.
-                                                onClick={(e) => {
+                                                // And it listens on the way down: for onClick React gives
+                                                // the element a handler of its own, and a screen reader
+                                                // calls every element with one "clickable".
+                                                onClickCapture={(e) => {
                                                     if (
                                                         e.target ===
                                                         e.currentTarget
