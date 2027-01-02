@@ -300,9 +300,18 @@ impl<'r> FromRequest<'r> for ClientAddress {
         let address = seen.filter(|address| identifies_a_client(*address));
 
         if address.is_none() && !WARNED.swap(true, Ordering::Relaxed) {
+            // what helps depends on where the server looks for the address
+            let advice = match &req.rocket().config().ip_header {
+                Some(header) => format!(
+                    "If the server runs behind a reverse proxy, let the proxy pass the address of the client in the {header} header."
+                ),
+                None => "ROCKET_IP_HEADER is set to false, so the server ignores the header a reverse proxy sets. \
+                    Remove that setting if the server runs behind a reverse proxy."
+                    .to_string(),
+            };
+
             rocket::warn!(
-                "Cannot tell who is calling (the address is {}), so failed logins aren't limited per address. \
-                If the server runs behind a reverse proxy, let the proxy pass the address of the client in the X-Real-IP header.",
+                "Cannot tell who is calling (the address is {}), so failed logins aren't limited per address. {advice}",
                 seen.map_or("unknown".to_string(), |address| address.to_string())
             );
         }
