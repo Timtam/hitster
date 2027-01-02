@@ -191,13 +191,15 @@ export const HitPlayer = forwardRef<HitPlayerRef, HitPlayerProps>(
                 <Button
                     className="me-2"
                     disabled={src === ""}
-                    aria-keyshortcuts={shortcut !== undefined ? shortcut : ""}
+                    aria-keyshortcuts={
+                        shortcut !== undefined ? shortcut : undefined
+                    }
                     aria-label={
                         detect()?.name === "firefox" &&
                         shortcut !== undefined &&
                         src !== ""
                             ? `${shortcut} ${playing ? t("stopHit") : t("playHit")}`
-                            : ""
+                            : undefined
                     }
                     onClick={() => {
                         if (playing === true) {

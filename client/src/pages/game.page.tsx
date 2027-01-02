@@ -712,7 +712,7 @@ export default function Game() {
                         ? t("leaveGameShortcut")
                         : canJoin
                           ? t("joinGameShortcut")
-                          : ""
+                          : undefined
                 }
             >
                 {isPlayer
@@ -734,14 +734,14 @@ export default function Game() {
                                 ? game.state !== GameState.Open
                                     ? t("stopGameShortcut")
                                     : t("startGameShortcut")
-                                : ""
+                                : undefined
                         }
                         aria-label={
                             detect()?.name === "firefox" && canStartOrStopGame()
                                 ? game.state !== GameState.Open
                                     ? `${t("stopGameShortcut")} ${t("stopGame")}`
                                     : `${t("startGameShortcut")} ${t("startGame")}`
-                                : ""
+                                : undefined
                         }
                     >
                         {canStartOrStopGame()
@@ -761,7 +761,7 @@ export default function Game() {
                 aria-label={
                     detect()?.name === "firefox"
                         ? `${t("gameSettingsShortcut")} ${t("gameSettings")}`
-                        : ""
+                        : undefined
                 }
                 onClick={() => setShowSettings(true)}
             >
@@ -970,13 +970,13 @@ export default function Game() {
             <Button
                 className="me-2"
                 disabled={!canSkip()}
-                aria-keyshortcuts={canSkip() ? t("skipHitShortcut") : ""}
+                aria-keyshortcuts={canSkip() ? t("skipHitShortcut") : undefined}
                 aria-label={
                     detect()?.name === "firefox"
                         ? canSkip()
                             ? `${t("skipHitShortcut")} ${t("skipHit")}`
-                            : ""
-                        : ""
+                            : undefined
+                        : undefined
                 }
                 onClick={skipHit}
             >

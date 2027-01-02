@@ -334,7 +334,7 @@ export default function SlotSelector({ game }: { game: Game }) {
                         aria-label={
                             detect()?.name === "firefox"
                                 ? `${t("noShortcut")} ${t("no")}`
-                                : ""
+                                : undefined
                         }
                     >
                         {t("no")}
@@ -346,7 +346,7 @@ export default function SlotSelector({ game }: { game: Game }) {
                         aria-label={
                             detect()?.name === "firefox"
                                 ? `${t("yesShortcut")} ${t("yes")}`
-                                : ""
+                                : undefined
                         }
                     >
                         {t("yes")}
@@ -562,7 +562,7 @@ export default function SlotSelector({ game }: { game: Game }) {
                                 selectedSlot !== "0") ||
                             actionRequired() === PlayerState.Intercepting
                                 ? t("submitGuessShortcut")
-                                : ""
+                                : undefined
                         }
                         aria-label={
                             detect()?.name === "firefox" &&
@@ -570,7 +570,7 @@ export default function SlotSelector({ game }: { game: Game }) {
                                 selectedSlot !== "0") ||
                                 actionRequired() === PlayerState.Intercepting)
                                 ? `${t("submitGuessShortcut")} ${t("submitGuess")}`
-                                : ""
+                                : undefined
                         }
                     >
                         {actionRequired() === PlayerState.Guessing ||

@@ -193,7 +193,7 @@ export default function Lobby() {
                         aria-label={
                             detect()?.name === "firefox"
                                 ? `${t("publicGameShortcut")} ${t("publicGame")}`
-                                : ""
+                                : undefined
                         }
                     >
                         {t("publicGame")}
@@ -204,7 +204,7 @@ export default function Lobby() {
                         aria-label={
                             detect()?.name === "firefox"
                                 ? `${t("privateGameShortcut")} ${t("privateGame")}`
-                                : ""
+                                : undefined
                         }
                     >
                         {t("privateGame")}
@@ -215,7 +215,7 @@ export default function Lobby() {
                         aria-label={
                             detect()?.name === "firefox"
                                 ? `${t("localGameShortcut")} ${t("localGame")}`
-                                : ""
+                                : undefined
                         }
                     >
                         {t("localGame")}
