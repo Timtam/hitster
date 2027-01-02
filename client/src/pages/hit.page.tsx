@@ -1,6 +1,5 @@
 import { Helmet } from "@dr.pogodin/react-helmet"
 import EventManager from "@lomray/event-manager"
-import classNames from "classnames"
 import deepcopy from "deep-copy"
 import natsort from "natsort"
 import { useEffect, useId, useMemo, useState } from "react"
@@ -134,6 +133,12 @@ export default function Hit() {
     } satisfies FullHit)
     const [youtubeUrl, setYoutubeUrl] = useState("")
     const isUrlValid = RE_YOUTUBE.test(youtubeUrl)
+    const [leftUrl, setLeftUrl] = useState(false)
+    const [leftYear, setLeftYear] = useState(false)
+    // An empty field is one that still has to be filled in, which it says itself. Wrong
+    // is only what somebody entered, and only once they are done entering it.
+    const urlWrong = leftUrl && youtubeUrl !== "" && !isUrlValid
+    const yearWrong = leftYear && editingHit.year < 0
     const [showDeleteHitModal, setShowDeleteHitModal] = useState(false)
     const [showReportIssueModal, setShowReportIssueModal] = useState(false)
     const [issueToDelete, setIssueToDelete] = useState<string | undefined>()
@@ -192,6 +197,8 @@ export default function Hit() {
                                 yt_id: match !== null ? match[1] : hit.yt_id,
                             })
                             setYoutubeUrl(url)
+                            setLeftUrl(false)
+                            setLeftYear(false)
                             setEditing(true)
                         }}
                     >
@@ -326,12 +333,17 @@ export default function Hit() {
                 <Form.Group className="mb-2" controlId="hit-year">
                     {editing ? (
                         <>
-                            <Form.Label>{t("year")}</Form.Label>
+                            <Form.Label>
+                                {t("year")} <span aria-hidden={true}>*</span>
+                            </Form.Label>
                             <NumberInput
                                 min={1}
                                 required
-                                aria-invalid={editingHit.year < 1}
-                                isInvalid={editingHit.year < 1}
+                                aria-invalid={yearWrong}
+                                aria-describedby={
+                                    yearWrong ? "hit-year-error" : undefined
+                                }
+                                isInvalid={yearWrong}
                                 blankZero
                                 value={editingHit.year}
                                 onChange={(year) =>
@@ -339,7 +351,16 @@ export default function Hit() {
                                         h.year = year
                                     })
                                 }
+                                onBlur={() => setLeftYear(true)}
                             />
+                            {yearWrong ? (
+                                <Form.Control.Feedback
+                                    type="invalid"
+                                    id="hit-year-error"
+                                >
+                                    {t("yearInvalid")}
+                                </Form.Control.Feedback>
+                            ) : null}
                         </>
                     ) : (
                         <Form.Text muted>
@@ -412,14 +433,18 @@ export default function Hit() {
                 </Form.Group>
                 {editing ? (
                     <Form.Group className="mb-2" controlId="hit-url">
-                        <Form.Label>{t("youtubeUrl")}</Form.Label>
+                        <Form.Label>
+                            {t("youtubeUrl")} <span aria-hidden={true}>*</span>
+                        </Form.Label>
                         <Form.Control
                             type="text"
-                            isInvalid={!isUrlValid}
-                            aria-invalid={!isUrlValid}
-                            aria-errormessage={
-                                !isUrlValid ? "error-invalid-url" : ""
+                            required
+                            isInvalid={urlWrong}
+                            aria-invalid={urlWrong}
+                            aria-describedby={
+                                urlWrong ? "hit-url-error" : undefined
                             }
+                            onBlur={() => setLeftUrl(true)}
                             value={youtubeUrl}
                             onChange={(e) => {
                                 const text = e.currentTarget.value
@@ -431,16 +456,14 @@ export default function Hit() {
                                     })
                             }}
                         />
-                        <Form.Text
-                            aria-hidden={isUrlValid}
-                            className={classNames({
-                                "visually-hidden": isUrlValid,
-                            })}
-                            muted
-                            id="error-invalid-url"
-                        >
-                            {t("youtubeUrlInvalid")}
-                        </Form.Text>
+                        {urlWrong ? (
+                            <Form.Control.Feedback
+                                type="invalid"
+                                id="hit-url-error"
+                            >
+                                {t("youtubeUrlInvalid")}
+                            </Form.Control.Feedback>
+                        ) : null}
                     </Form.Group>
                 ) : (
                     <YouTube

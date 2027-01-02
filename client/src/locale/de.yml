@@ -375,6 +375,7 @@ welcomeText: >-
     raten, wann ein bestimmter Song veröffentlicht wurde, aber keine Angst, es
     ist nicht so schwer wie es sich anhört. Aber lies doch einfach weiter.
 year: Jahr
+yearInvalid: Das Jahr muss mindestens 1 sein.
 "yes": Ja
 yesShortcut: Alt+Umschalt+Y
 youClaimedHit: >-
