@@ -59,7 +59,8 @@ export const useModalShown = (): boolean => {
 //
 // As long as nothing was sent, what follows the attempt before faster than somebody could have
 // changed anything is the same attempt. The first repeat of a key comes later than that and
-// counts as one more, which costs no more than hearing what is missing a second time.
+// counts as one more. That costs hearing what is missing a second time, or it is the attempt
+// that sends, when the captcha got solved meanwhile.
 //
 // An attempt that sent the form is a request to the server, so its key has to be known for
 // as long as it is down. The first repeat of a key takes up to a second. Every further one
@@ -80,8 +81,8 @@ export const useRepeatedAttempt = (): [
     const last = useRef(Number.NEGATIVE_INFINITY)
     // up to when the key that sent the form counts as still being down
     const held = useRef(Number.NEGATIVE_INFINITY)
-    // whether the Enter key that is down made an attempt
-    const attempted = useRef(false)
+    // up to when a repeat the browser reports belongs to the key that made the attempt
+    const attempted = useRef(Number.NEGATIVE_INFINITY)
     // what was said since the attempt the repeats belong to
     const said = useRef<NotificationData[]>([])
     const again = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -133,7 +134,8 @@ export const useRepeatedAttempt = (): [
             const repeated = stillHeld || now - last.current < 300
 
             last.current = now
-            attempted.current = true
+            // the first repeat of its key takes up to a second
+            attempted.current = now + 1200
             // the next repeat may take until then, however long the key is down already
             if (stillHeld) held.current = Math.max(held.current, now + 800)
 
@@ -152,11 +154,19 @@ export const useRepeatedAttempt = (): [
         }, []),
         useCallback(
             (repeat: boolean) => {
+                const now = performance.now()
+
                 // a key that just went down has made no attempt yet
-                if (!repeat) attempted.current = false
-                // Its repeats only count when it made one: the key may as well be held on
-                // another button of the form, long after anything was said.
-                else if (attempted.current) sayAgainLater()
+                if (!repeat) attempted.current = Number.NEGATIVE_INFINITY
+                // Its repeats count as long as they follow the attempt the way the repeats
+                // of one key do. A repeat may as well belong to a key that went down where
+                // the form did not see it, as in the list of saved logins of the browser,
+                // long after anything was said.
+                else if (now < attempted.current) {
+                    // the next repeat may take until then
+                    attempted.current = Math.max(attempted.current, now + 800)
+                    sayAgainLater()
+                }
             },
             [sayAgainLater],
         ),
