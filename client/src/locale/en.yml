@@ -280,6 +280,7 @@ reorderInstructions: >-
     space or enter again to drop the item in its new position, or press escape
     to cancel.
 repeatPassword: Repeat password
+requiredField: Please fill in this field.
 reportIssue: Report issue
 running: Running
 save: Save

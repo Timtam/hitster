@@ -70,6 +70,10 @@ export default function Login() {
     const [gaveUp, setGaveUp] = useState<number | null>(null)
     // Login gives a captcha that gave up another try, so it must not look out of order then
     const unavailable = waiting && (submitting || gaveUp !== captcha)
+    // whether logging in was tried with an empty field, which makes the field say so
+    const [complain, setComplain] = useState(false)
+    const usernameField = useRef<HTMLInputElement | null>(null)
+    const passwordField = useRef<HTMLInputElement | null>(null)
 
     // a finished attempt allows the next one
     useEffect(() => {
@@ -184,7 +188,24 @@ export default function Login() {
                 // would answer with a dialog.
                 noValidate
                 onSubmit={(e) => {
-                    if (waiting || submitted.current) {
+                    // The browser doesn't check the form, so the page names what is missing
+                    // itself: the first empty field gets the focus and says so. What counts is
+                    // what the fields hold, a browser may fill them in without telling the page.
+                    const missing =
+                        submitting || submitted.current
+                            ? null
+                            : (usernameField.current?.value ?? username) === ""
+                              ? usernameField
+                              : (passwordField.current?.value ?? password) ===
+                                  ""
+                                ? passwordField
+                                : null
+
+                    if (missing !== null) {
+                        e.preventDefault()
+                        setComplain(true)
+                        missing.current?.focus()
+                    } else if (waiting || submitted.current) {
                         e.preventDefault()
 
                         if (submitting || captcha === null) return
@@ -219,22 +240,59 @@ export default function Login() {
                 <BsForm.Group controlId="basicFormUsername">
                     <BsForm.Label>{t("username")}</BsForm.Label>
                     <BsForm.Control
-                        type="input"
+                        ref={usernameField}
+                        type="text"
                         name="username"
-                        placeholder={t("username")}
+                        required
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         value={username}
+                        isInvalid={complain && username === ""}
+                        aria-invalid={complain && username === ""}
+                        aria-describedby={
+                            complain && username === ""
+                                ? "basicFormUsername-error"
+                                : undefined
+                        }
                         onChange={(evt) => setUsername(evt.target.value)}
                     />
+                    {complain && username === "" ? (
+                        <BsForm.Control.Feedback
+                            type="invalid"
+                            id="basicFormUsername-error"
+                        >
+                            {t("requiredField")}
+                        </BsForm.Control.Feedback>
+                    ) : null}
                 </BsForm.Group>
                 <BsForm.Group controlId="formBasicPassword">
                     <BsForm.Label>{t("password")}</BsForm.Label>
                     <BsForm.Control
+                        ref={passwordField}
                         type="password"
                         name="password"
-                        placeholder={t("password")}
+                        required
+                        autoComplete="current-password"
                         value={password}
+                        isInvalid={complain && password === ""}
+                        aria-invalid={complain && password === ""}
+                        aria-describedby={
+                            complain && password === ""
+                                ? "formBasicPassword-error"
+                                : undefined
+                        }
                         onChange={(evt) => setPassword(evt.target.value)}
                     />
+                    {complain && password === "" ? (
+                        <BsForm.Control.Feedback
+                            type="invalid"
+                            id="formBasicPassword-error"
+                        >
+                            {t("requiredField")}
+                        </BsForm.Control.Feedback>
+                    ) : null}
                 </BsForm.Group>
                 {captcha !== null ? (
                     // A new one for every answer, the widget itself doesn't take a key. Nothing
@@ -256,7 +314,6 @@ export default function Login() {
                     // not disabled while waiting, that would drop the focus
                     className={unavailable ? "disabled" : undefined}
                     aria-disabled={unavailable}
-                    disabled={username.length === 0 || password.length === 0}
                 >
                     {t("login")}
                 </Button>

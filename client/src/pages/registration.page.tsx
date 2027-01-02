@@ -130,9 +130,13 @@ export default function Registration() {
                         <BsForm.Group controlId="basicFormUsername">
                             <BsForm.Label>{t("username")}</BsForm.Label>
                             <BsForm.Control
-                                type="input"
+                                type="text"
                                 name="username"
-                                placeholder={t("username")}
+                                required
+                                autoComplete="username"
+                                autoCapitalize="none"
+                                autoCorrect="off"
+                                spellCheck={false}
                                 value={username}
                                 onChange={(evt) =>
                                     setUsername(evt.target.value)
@@ -144,7 +148,8 @@ export default function Registration() {
                             <BsForm.Control
                                 type="password"
                                 name="password"
-                                placeholder={t("password")}
+                                required
+                                autoComplete="new-password"
                                 value={password}
                                 onChange={(evt) =>
                                     setPassword(evt.target.value)
@@ -155,7 +160,8 @@ export default function Registration() {
                             <BsForm.Label>{t("repeatPassword")}</BsForm.Label>
                             <BsForm.Control
                                 type="password"
-                                placeholder={t("repeatPassword")}
+                                required
+                                autoComplete="new-password"
                                 value={passwordRepetition}
                                 onChange={(evt) =>
                                     setPasswordRepetition(evt.target.value)
