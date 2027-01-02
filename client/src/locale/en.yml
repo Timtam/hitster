@@ -153,6 +153,7 @@ joinGameShortcut: Alt+Shift+J
 keyboardShortcut_one: Keyboard shortcut
 keyboardShortcut_other: Keyboard shortcuts
 kick: Kick
+kickPlayer: "Kick: {{player}}"
 knownAs: You are currently known as {{username}}
 language: Language
 last: Last

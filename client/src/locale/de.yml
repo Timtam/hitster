@@ -156,6 +156,7 @@ joinGameShortcut: Alt+Umschalt+J
 keyboardShortcut_one: Tastenkombination
 keyboardShortcut_other: Tastenkombinationen
 kick: Kicken
+kickPlayer: "Kicken: {{player}}"
 knownAs: Du bist derzeit bekannt als {{username}}
 language: Sprache
 last: Letzte

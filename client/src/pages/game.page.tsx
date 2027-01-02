@@ -845,6 +845,9 @@ export default function Game() {
                                     <td>
                                         <Button
                                             disabled={user?.id === p.id}
+                                            aria-label={t("kickPlayer", {
+                                                player: p.name,
+                                            })}
                                             onClick={async () =>
                                                 await gameService.kickPlayer(
                                                     game.id,
