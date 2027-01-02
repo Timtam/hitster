@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 
 export const useRevalidate = () => {
@@ -45,4 +45,21 @@ export const useModalShown = (): boolean => {
     }, [])
 
     return shown
+}
+
+// A key that is held down sends a form again and again. Where the browser tells, the form can
+// refuse the repeats of the key. A screen reader passes every repeat on as a key press of its
+// own though, so only the time is left to go by: what follows the attempt before faster than
+// somebody could have changed anything is the same attempt. The first repeat of a key comes
+// later than that and counts as one more.
+export const useRepeatedAttempt = (): (() => boolean) => {
+    const last = useRef(Number.NEGATIVE_INFINITY)
+
+    return useCallback(() => {
+        const now = performance.now()
+        const repeated = now - last.current < 300
+
+        last.current = now
+        return repeated
+    }, [])
 }

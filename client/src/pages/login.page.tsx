@@ -9,6 +9,7 @@ import type { CaptchaWidget } from "../captcha"
 import Error from "../error"
 import { Events, NotificationData } from "../events"
 import FA from "../focus-anchor"
+import { useRepeatedAttempt } from "../hooks"
 import PasswordInput from "../password-input"
 import { getResponseMessage } from "../utils"
 import type { LoginFailure } from "./login.action"
@@ -46,6 +47,7 @@ export default function Login() {
     const submitting = useNavigation().state !== "idle"
     // set right away, the state above only follows with the next rendering
     const submitted = useRef(false)
+    const repeatedAttempt = useRepeatedAttempt()
     const [username, setUsername] = useState("")
     const [password, setPassword] = useState("")
     const { t } = useTranslation()
@@ -192,6 +194,12 @@ export default function Login() {
                         if (e.key === "Enter" && e.repeat) e.preventDefault()
                     }}
                     onSubmit={(e) => {
+                        // the same for the repeats a screen reader hands on as key presses
+                        if (repeatedAttempt()) {
+                            e.preventDefault()
+                            return
+                        }
+
                         // The browser doesn't check the form, so the page names what is missing
                         // itself: the first empty field gets the focus and says so. What counts is
                         // what the fields hold, a browser may fill them in without telling the page.

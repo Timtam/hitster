@@ -11,6 +11,7 @@ import { useContext } from "../context"
 import Error from "../error"
 import { Events, NotificationData } from "../events"
 import FA from "../focus-anchor"
+import { useRepeatedAttempt } from "../hooks"
 import PasswordInput from "../password-input"
 import { getResponseMessage } from "../utils"
 
@@ -24,6 +25,7 @@ export default function Registration() {
     const submitting = useNavigation().state !== "idle"
     // set right away, the state above only follows with the next rendering
     const submitted = useRef(false)
+    const repeatedAttempt = useRepeatedAttempt()
     const [username, setUsername] = useState(user?.name ?? "")
     const [password, setPassword] = useState("")
     const [passwordRepetition, setPasswordRepetition] = useState("")
@@ -183,7 +185,13 @@ export default function Registration() {
                                     e.preventDefault()
                             }}
                             onSubmit={(e) => {
-                                if (submitting || submitted.current) {
+                                // The same for the repeats a screen reader hands on as key
+                                // presses. Asked first, so that every one of them counts.
+                                if (
+                                    repeatedAttempt() ||
+                                    submitting ||
+                                    submitted.current
+                                ) {
                                     e.preventDefault()
                                     return
                                 }
