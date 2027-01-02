@@ -23,7 +23,7 @@ export default function Registration() {
     const submitting = useNavigation().state !== "idle"
     // set right away, the state above only follows with the next rendering
     const submitted = useRef(false)
-    const [repeatedAttempt, attemptSent] = useRepeatedAttempt()
+    const [repeatedAttempt, attemptSent, enterKeyDown] = useRepeatedAttempt()
     const [username, setUsername] = useState(user?.name ?? "")
     const [password, setPassword] = useState("")
     const [passwordRepetition, setPasswordRepetition] = useState("")
@@ -186,10 +186,12 @@ export default function Registration() {
                             // The page checks the form itself. The browser would stop at the
                             // checkbox of the captcha otherwise and move the focus there.
                             noValidate
-                            // a key that is held down is one attempt, not thirty a second
                             onKeyDown={(e) => {
-                                if (e.key === "Enter" && e.repeat)
-                                    e.preventDefault()
+                                if (e.key !== "Enter") return
+
+                                // a key that is held down is one attempt, not thirty a second
+                                if (e.repeat) e.preventDefault()
+                                enterKeyDown(e.repeat)
                             }}
                             onSubmit={(e) => {
                                 // The same for the repeats a screen reader hands on as key

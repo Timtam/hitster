@@ -47,7 +47,7 @@ export default function Login() {
     const submitting = useNavigation().state !== "idle"
     // set right away, the state above only follows with the next rendering
     const submitted = useRef(false)
-    const [repeatedAttempt, attemptSent] = useRepeatedAttempt()
+    const [repeatedAttempt, attemptSent, enterKeyDown] = useRepeatedAttempt()
     const [username, setUsername] = useState("")
     const [password, setPassword] = useState("")
     const { t } = useTranslation()
@@ -189,9 +189,12 @@ export default function Login() {
                     // the checkbox of the captcha otherwise, move the focus there, and the widget
                     // would answer with a dialog.
                     noValidate
-                    // a key that is held down is one attempt, not thirty a second
                     onKeyDown={(e) => {
-                        if (e.key === "Enter" && e.repeat) e.preventDefault()
+                        if (e.key !== "Enter") return
+
+                        // a key that is held down is one attempt, not thirty a second
+                        if (e.repeat) e.preventDefault()
+                        enterKeyDown(e.repeat)
                     }}
                     onSubmit={(e) => {
                         // The same for the repeats a screen reader hands on as key presses.
