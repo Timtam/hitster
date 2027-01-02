@@ -1,7 +1,7 @@
 import { Helmet } from "@dr.pogodin/react-helmet"
 import EventManager from "@lomray/event-manager"
 import natsort from "natsort"
-import { useMemo, useRef, useState } from "react"
+import { type FormEvent, useMemo, useRef, useState } from "react"
 import Button from "react-bootstrap/Button"
 import Form from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
@@ -38,7 +38,9 @@ export default function CreateHit() {
     // An empty field is one that still has to be filled in, which it says itself. Wrong
     // is only what somebody entered, and only once they are done entering it.
     const urlWrong = leftUrl && youtubeUrl !== "" && !isUrlValid
-    const yearWrong = leftYear && editingHit.year < 0
+    // what the browser cannot read as a number stays in the field, but arrives here as 0
+    const [yearUnreadable, setYearUnreadable] = useState(false)
+    const yearWrong = leftYear && (editingHit.year < 0 || yearUnreadable)
 
     return !user?.permissions.write_hits ? (
         <Navigate to="/hits" />
@@ -95,6 +97,9 @@ export default function CreateHit() {
                             setEditingHit((h) => {
                                 h.year = year
                             })
+                        }
+                        onInput={(e: FormEvent<HTMLInputElement>) =>
+                            setYearUnreadable(e.currentTarget.validity.badInput)
                         }
                         onBlur={() => setLeftYear(true)}
                     />
@@ -214,6 +219,7 @@ export default function CreateHit() {
                             setYoutubeUrl("")
                             setLeftUrl(false)
                             setLeftYear(false)
+                            setYearUnreadable(false)
                             head.current?.focus()
                             EventManager.publish(Events.hitCreated)
                         } catch (e) {

@@ -2,7 +2,7 @@ import { Helmet } from "@dr.pogodin/react-helmet"
 import EventManager from "@lomray/event-manager"
 import deepcopy from "deep-copy"
 import natsort from "natsort"
-import { useEffect, useId, useMemo, useState } from "react"
+import { type FormEvent, useEffect, useId, useMemo, useState } from "react"
 import Button from "react-bootstrap/Button"
 import Form from "react-bootstrap/Form"
 import Modal from "react-bootstrap/Modal"
@@ -138,7 +138,9 @@ export default function Hit() {
     // An empty field is one that still has to be filled in, which it says itself. Wrong
     // is only what somebody entered, and only once they are done entering it.
     const urlWrong = leftUrl && youtubeUrl !== "" && !isUrlValid
-    const yearWrong = leftYear && editingHit.year < 0
+    // what the browser cannot read as a number stays in the field, but arrives here as 0
+    const [yearUnreadable, setYearUnreadable] = useState(false)
+    const yearWrong = leftYear && (editingHit.year < 0 || yearUnreadable)
     const [showDeleteHitModal, setShowDeleteHitModal] = useState(false)
     const [showReportIssueModal, setShowReportIssueModal] = useState(false)
     const [issueToDelete, setIssueToDelete] = useState<string | undefined>()
@@ -201,6 +203,7 @@ export default function Hit() {
                             // says so at once and not only after the field was visited
                             setLeftUrl(match === null)
                             setLeftYear(false)
+                            setYearUnreadable(false)
                             setEditing(true)
                         }}
                     >
@@ -352,6 +355,11 @@ export default function Hit() {
                                     setEditingHit((h) => {
                                         h.year = year
                                     })
+                                }
+                                onInput={(e: FormEvent<HTMLInputElement>) =>
+                                    setYearUnreadable(
+                                        e.currentTarget.validity.badInput,
+                                    )
                                 }
                                 onBlur={() => setLeftYear(true)}
                             />
