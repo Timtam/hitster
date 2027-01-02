@@ -31,6 +31,8 @@ export default function NotificationPlayer({ user }: { user: User | null }) {
     )
     const output = useRef<HTMLParagraphElement | null>(null)
     const events = useRef<SpeechEvent[]>([])
+    // what stands in the output right now
+    const standing = useRef<SpeechEvent | null>(null)
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
     const nodeToString = (node: ReactNode) => {
@@ -48,11 +50,26 @@ export default function NotificationPlayer({ user }: { user: User | null }) {
 
         if (events.current.length === 0) {
             if (output.current) output.current.textContent = ""
+            standing.current = null
             timer.current = null
             return
         }
 
+        // The same text again changes nothing, so nothing would be said. Where the one that
+        // stands there is outdated, the new one is something else that happens to read
+        // the same. It follows one turn later, after the output was emptied.
+        if (
+            standing.current?.outdated?.() &&
+            standing.current.text === events.current[0].text
+        ) {
+            if (output.current) output.current.textContent = ""
+            standing.current = null
+            timer.current = setTimeout(handleSpeechEvent, TIMER_DURATION)
+            return
+        }
+
         if (output.current) output.current.textContent = events.current[0].text
+        standing.current = events.current[0]
         events.current.shift()
         timer.current = setTimeout(handleSpeechEvent, TIMER_DURATION)
     }, [])

@@ -89,7 +89,7 @@ export const useRepeatedAttempt = (): [
     const attempted = useRef(Number.NEGATIVE_INFINITY)
     // what was said since the attempt the repeats belong to
     const said = useRef<NotificationData[]>([])
-    // how many attempts had something new to say
+    // goes up with every attempt that has something new to say, and when the form is left
     const attempts = useRef(0)
     const again = useRef<ReturnType<typeof setTimeout> | null>(null)
     // saying something again is nothing new to remember
@@ -108,6 +108,8 @@ export const useRepeatedAttempt = (): [
 
             if (again.current !== null) clearTimeout(again.current)
             again.current = null
+            // what still waits to be said again has no form to belong to any more
+            attempts.current += 1
         }
     }, [])
 
@@ -130,8 +132,11 @@ export const useRepeatedAttempt = (): [
                         // it was shown the first time
                         toast: false,
                         // What still waits for its turn when the next attempt is made
-                        // would be said after that one.
-                        outdated: () => attempts.current !== attempt,
+                        // would be said after that one. And when a repeat has all of it
+                        // said again, what waits would come once more in between.
+                        outdated: () =>
+                            attempts.current !== attempt ||
+                            again.current !== null,
                     } satisfies NotificationData)
 
                 repeating.current = false
@@ -156,7 +161,7 @@ export const useRepeatedAttempt = (): [
                 if (again.current !== null) clearTimeout(again.current)
                 again.current = null
                 said.current = []
-                attempts.current++
+                attempts.current += 1
             }
 
             return repeated
