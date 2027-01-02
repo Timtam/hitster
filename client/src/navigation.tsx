@@ -292,42 +292,38 @@ export default function Navigation({
                                         username: user?.name,
                                     })}
                                 >
-                                    <NavDropdown.Item as="div" className="me-2">
-                                        <Nav.Link
-                                            onClick={async () => {
-                                                // renews an expired token first, the server only ends sessions it recognizes
-                                                const res = await fetchAuth(
-                                                    "/api/users/logout",
-                                                    {
-                                                        method: "POST",
-                                                        credentials: "include",
-                                                    },
-                                                ).catch(() => null)
+                                    <NavDropdown.Item
+                                        as="button"
+                                        type="button"
+                                        onClick={async () => {
+                                            // renews an expired token first, the server only ends sessions it recognizes
+                                            const res = await fetchAuth(
+                                                "/api/users/logout",
+                                                {
+                                                    method: "POST",
+                                                    credentials: "include",
+                                                },
+                                            ).catch(() => null)
 
-                                                if (res?.status === 200)
-                                                    navigate("", {
-                                                        replace: true,
-                                                    })
-                                                // the session still exists, so say so
-                                                else
-                                                    EventManager.publish(
-                                                        Events.notification,
-                                                        {
-                                                            text: t(
-                                                                "logoutFailed",
-                                                            ),
-                                                        } satisfies NotificationData,
-                                                    )
-                                            }}
-                                        >
-                                            {t("logout")}
-                                        </Nav.Link>
+                                            if (res?.status === 200)
+                                                navigate("", {
+                                                    replace: true,
+                                                })
+                                            // the session still exists, so say so
+                                            else
+                                                EventManager.publish(
+                                                    Events.notification,
+                                                    {
+                                                        text: t("logoutFailed"),
+                                                    } satisfies NotificationData,
+                                                )
+                                        }}
+                                    >
+                                        {t("logout")}
                                     </NavDropdown.Item>
-                                    <NavDropdown.Item as="div" className="me-2">
-                                        <Navbar.Text>
-                                            {t("deleteAccount")}
-                                        </Navbar.Text>
-                                    </NavDropdown.Item>
+                                    <NavDropdown.ItemText>
+                                        {t("deleteAccount")}
+                                    </NavDropdown.ItemText>
                                 </NavDropdown>
                             ) : (
                                 <NavDropdown
@@ -336,15 +332,19 @@ export default function Navigation({
                                     })}
                                     className="me-auto"
                                 >
-                                    <NavDropdown.Item as="div" className="me-2">
-                                        <Nav.Link as={NavLink} to="/login">
-                                            {t("login")}
-                                        </Nav.Link>
+                                    <NavDropdown.Item
+                                        as={NavLink}
+                                        eventKey="/login"
+                                        to="/login"
+                                    >
+                                        {t("login")}
                                     </NavDropdown.Item>
-                                    <NavDropdown.Item as="div" className="me-2">
-                                        <Nav.Link as={NavLink} to="/register">
-                                            {t("register")}
-                                        </Nav.Link>
+                                    <NavDropdown.Item
+                                        as={NavLink}
+                                        eventKey="/register"
+                                        to="/register"
+                                    >
+                                        {t("register")}
                                     </NavDropdown.Item>
                                 </NavDropdown>
                             )}
