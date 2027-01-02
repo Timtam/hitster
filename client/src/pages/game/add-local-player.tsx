@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useId, useMemo, useState } from "react"
 import Button from "react-bootstrap/Button"
 import Form from "react-bootstrap/Form"
 import Modal from "react-bootstrap/Modal"
@@ -17,15 +17,17 @@ export default function AddLocalPlayer({
 }) {
     const gameService = useMemo(() => new GameService(), [])
     const { t } = useTranslation()
+    const title = useId()
     const [name, setName] = useState("")
 
     return (
-        <Modal show={show} onHide={onHide}>
+        <Modal aria-labelledby={title} show={show} onHide={onHide}>
             <Modal.Header closeButton closeLabel={t("close")}>
-                <Modal.Title>{t("addPlayer")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("addPlayer")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <h2 className="h4">{t("addPlayer")}</h2>
                 <Form>
                     <Form.Group
                         className="mb-2"

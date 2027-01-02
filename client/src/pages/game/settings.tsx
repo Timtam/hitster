@@ -1,6 +1,6 @@
 import natsort from "natsort"
 import pickRandom from "pick-random"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import Button from "react-bootstrap/Button"
 import Col from "react-bootstrap/Col"
 import Form from "react-bootstrap/Form"
@@ -115,6 +115,7 @@ export default function GameSettings({
 }) {
     const sorter = useMemo(() => natsort(), [])
     const { t } = useTranslation()
+    const title = useId()
     const [goal, setGoal] = useState("")
     const [startTokens, setStartTokens] = useState("")
     const [hitDuration, setHitDuration] = useState("")
@@ -175,9 +176,11 @@ export default function GameSettings({
     }, [packs, availablePacks])
 
     return (
-        <Modal show={show} onHide={onHide}>
+        <Modal aria-labelledby={title} show={show} onHide={onHide}>
             <Modal.Header closeButton closeLabel={t("cancel")}>
-                <Modal.Title>{t("gameSettings")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("gameSettings")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
                 {show ? (
@@ -191,7 +194,6 @@ export default function GameSettings({
                         <>
                             <Row>
                                 <Col>
-                                    <h2 className="h4">{t("gameSettings")}</h2>
                                     <Form>
                                         <NumberSetting
                                             {...NUMBER_SETTINGS.goal}
@@ -262,9 +264,9 @@ export default function GameSettings({
                             </Row>
                             <Row>
                                 <Col>
-                                    <h2 className="h4">
+                                    <h3 className="h4">
                                         {t("pack", { count: 2 })}
-                                    </h2>
+                                    </h3>
                                     <p>{t("gameSettingsPacks")}</p>
                                 </Col>
                             </Row>

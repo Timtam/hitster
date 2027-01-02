@@ -1,5 +1,5 @@
 import EventManager from "@lomray/event-manager"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useId, useMemo, useState } from "react"
 import Button from "react-bootstrap/Button"
 import Form from "react-bootstrap/Form"
 import Modal from "react-bootstrap/Modal"
@@ -21,6 +21,7 @@ export default function ReportHitIssueModal({
     onSubmitted?: () => void
 }) {
     const { t } = useTranslation()
+    const title = useId()
     const { user, showError } = useContext()
     const hitService = useMemo(() => new HitService(), [])
     const [message, setMessage] = useState("")
@@ -61,9 +62,11 @@ export default function ReportHitIssueModal({
         !submitting
 
     return (
-        <Modal show={show} onHide={onHide}>
+        <Modal aria-labelledby={title} show={show} onHide={onHide}>
             <Modal.Header closeButton closeLabel={t("close")}>
-                <Modal.Title>{t("reportIssue")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("reportIssue")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
                 <Form

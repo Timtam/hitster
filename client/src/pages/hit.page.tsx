@@ -3,7 +3,7 @@ import EventManager from "@lomray/event-manager"
 import classNames from "classnames"
 import deepcopy from "deep-copy"
 import natsort from "natsort"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useId, useMemo, useState } from "react"
 import Button from "react-bootstrap/Button"
 import Form from "react-bootstrap/Form"
 import Modal from "react-bootstrap/Modal"
@@ -31,20 +31,31 @@ function DeleteHitModal({
     onHide: (yes: boolean) => void
 }) {
     const { t } = useTranslation()
+    const title = useId()
+    const question = useId()
 
     useEffect(() => {
         if (show) EventManager.publish(Events.popup)
     }, [show])
 
     return (
-        <Modal show={show} onHide={() => {}}>
+        <Modal
+            aria-labelledby={title}
+            aria-describedby={question}
+            show={show}
+            onHide={() => {}}
+        >
             <Modal.Header>
-                <Modal.Title>{t("deleteHit")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("deleteHit")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
                 {show ? (
                     <>
-                        <h2>{t("deleteHitQuestion")}</h2>
+                        <p className="h2" id={question}>
+                            {t("deleteHitQuestion")}
+                        </p>
                         <Button onClick={() => onHide(false)}>{t("no")}</Button>
                         <Button onClick={() => onHide(true)}>{t("yes")}</Button>
                     </>
@@ -64,20 +75,31 @@ function DeleteIssueModal({
     onHide: (yes: boolean) => void
 }) {
     const { t } = useTranslation()
+    const title = useId()
+    const question = useId()
 
     useEffect(() => {
         if (show) EventManager.publish(Events.popup)
     }, [show])
 
     return (
-        <Modal show={show} onHide={() => {}}>
+        <Modal
+            aria-labelledby={title}
+            aria-describedby={question}
+            show={show}
+            onHide={() => {}}
+        >
             <Modal.Header>
-                <Modal.Title>{t("deleteIssue")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("deleteIssue")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
                 {show ? (
                     <>
-                        <h2>{t("deleteIssueQuestion")}</h2>
+                        <p className="h2" id={question}>
+                            {t("deleteIssueQuestion")}
+                        </p>
                         <Button onClick={() => onHide(false)}>{t("no")}</Button>
                         <Button onClick={() => onHide(true)}>{t("yes")}</Button>
                     </>

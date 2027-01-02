@@ -1,3 +1,4 @@
+import { useId } from "react"
 import Modal from "react-bootstrap/Modal"
 import Table from "react-bootstrap/Table"
 import { useTranslation } from "react-i18next"
@@ -10,16 +11,18 @@ export default function ShortcutsModal({
     onHide: () => void
 }) {
     const { t } = useTranslation()
+    const title = useId()
 
     return (
-        <Modal show={show} onHide={onHide}>
+        <Modal aria-labelledby={title} show={show} onHide={onHide}>
             <Modal.Header closeButton closeLabel={t("close")}>
-                <Modal.Title>{t("keyboardShortcut", { count: 2 })}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("keyboardShortcut", { count: 2 })}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
                 {show ? (
                     <>
-                        <h2>{t("keyboardShortcut", { count: 2 })}</h2>
                         <Table responsive>
                             <thead>
                                 <tr>

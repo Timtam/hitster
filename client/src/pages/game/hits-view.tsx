@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useId, useRef } from "react"
 import Modal from "react-bootstrap/Modal"
 import Table from "react-bootstrap/Table"
 import { useTranslation } from "react-i18next"
@@ -19,15 +19,16 @@ export default function HitsView({
 }) {
     const players = useRef<Array<HitPlayerRef | null>>([])
     const { t } = useTranslation()
+    const title = useId()
 
     useEffect(() => {
         players.current = []
     }, [player])
 
     return (
-        <Modal show={show} onHide={onHide}>
+        <Modal aria-labelledby={title} show={show} onHide={onHide}>
             <Modal.Header closeButton closeLabel={t("close")}>
-                <Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
                     {t("hitsForPlayer", {
                         player: player.name,
                     })}

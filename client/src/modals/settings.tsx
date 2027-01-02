@@ -1,5 +1,5 @@
 import { useLocalStorage } from "@uidotdev/usehooks"
-import { useEffect } from "react"
+import { useEffect, useId } from "react"
 import Form from "react-bootstrap/Form"
 import Modal from "react-bootstrap/Modal"
 import ToggleButton from "react-bootstrap/ToggleButton"
@@ -17,6 +17,7 @@ export default function SettingsModal({
         t,
         i18n: { changeLanguage, language, services },
     } = useTranslation()
+    const title = useId()
     const [colorScheme, setColorScheme] = useLocalStorage("colorScheme", "auto")
     const [musicVolume, setMusicVolume] = useLocalStorage("musicVolume", "1.0")
     const [sfxVolume, setSfxVolume] = useLocalStorage("sfxVolume", "1.0")
@@ -31,12 +32,14 @@ export default function SettingsModal({
     }, [changeLanguage, language, services])
 
     return (
-        <Modal show={show} onHide={onHide}>
+        <Modal aria-labelledby={title} show={show} onHide={onHide}>
             <Modal.Header closeButton closeLabel={t("close")}>
-                <Modal.Title>{t("settings")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("settings")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <h2 className="h4">{t("volume")}</h2>
+                <h3 className="h4">{t("volume")}</h3>
                 <Form>
                     <Form.Group
                         className="mb-2"
@@ -74,7 +77,7 @@ export default function SettingsModal({
                             }
                         />
                     </Form.Group>
-                    <h2 className="h4">{t("language")}</h2>
+                    <h3 className="h4">{t("language")}</h3>
                     <ToggleButtonGroup
                         name="language"
                         type="radio"
@@ -108,7 +111,7 @@ export default function SettingsModal({
                             },
                         )}
                     </ToggleButtonGroup>
-                    <h2 className="h4">{t("colorScheme")}</h2>
+                    <h3 className="h4">{t("colorScheme")}</h3>
                     <ToggleButtonGroup
                         name="colorScheme"
                         type="radio"

@@ -1,5 +1,5 @@
 import EventManager from "@lomray/event-manager"
-import { useEffect, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import Modal from "react-bootstrap/Modal"
 import Spinner from "react-bootstrap/Spinner"
 import Tab from "react-bootstrap/Tab"
@@ -17,6 +17,7 @@ export default function WelcomModale({
     onHide: () => void
 }) {
     const { t } = useTranslation()
+    const title = useId()
     const [packs, setPacks] = useState<Pack[]>([])
 
     useEffect(() => {
@@ -31,9 +32,11 @@ export default function WelcomModale({
     }, [show])
 
     return (
-        <Modal show={show} onHide={onHide}>
+        <Modal aria-labelledby={title} show={show} onHide={onHide}>
             <Modal.Header closeButton closeLabel={t("close")}>
-                <Modal.Title>{t("welcome")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("welcome")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
                 {show ? (
@@ -45,7 +48,6 @@ export default function WelcomModale({
                         </Spinner>
                     ) : (
                         <>
-                            <h2>{t("welcome")}</h2>
                             <p>{t("welcomeText")}</p>
                             <h3>{t("features")}</h3>
                             <ul>

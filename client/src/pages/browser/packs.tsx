@@ -1,6 +1,6 @@
 import EventManager from "@lomray/event-manager"
 import natsort from "natsort"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import Button from "react-bootstrap/Button"
 import Col from "react-bootstrap/Col"
 import Form from "react-bootstrap/Form"
@@ -24,20 +24,31 @@ function DeletePackModal({
     onHide: (yes: boolean) => void
 }) {
     const { t } = useTranslation()
+    const title = useId()
+    const question = useId()
 
     useEffect(() => {
         if (show) EventManager.publish(Events.popup)
     }, [show])
 
     return (
-        <Modal show={show} onHide={() => {}}>
+        <Modal
+            aria-labelledby={title}
+            aria-describedby={question}
+            show={show}
+            onHide={() => {}}
+        >
             <Modal.Header>
-                <Modal.Title>{t("deletePack")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("deletePack")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
                 {show ? (
                     <>
-                        <h2>{t("deletePackQuestion")}</h2>
+                        <p className="h2" id={question}>
+                            {t("deletePackQuestion")}
+                        </p>
                         <Button onClick={() => onHide(false)}>{t("no")}</Button>
                         <Button onClick={() => onHide(true)}>{t("yes")}</Button>
                     </>
@@ -58,16 +69,18 @@ function CreatePackModal({
 }) {
     const hitService = useMemo(() => new HitService(), [])
     const { t } = useTranslation()
+    const title = useId()
     const [name, setName] = useState("")
     const { showError } = useContext()
 
     return (
-        <Modal show={show} onHide={onHide}>
+        <Modal aria-labelledby={title} show={show} onHide={onHide}>
             <Modal.Header closeButton closeLabel={t("cancel")}>
-                <Modal.Title>{t("createPack")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("createPack")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <h2 className="h4">{t("createPack")}</h2>
                 <Form>
                     <Form.Group
                         className="mb-2"
@@ -115,16 +128,18 @@ function EditPackModal({
 }) {
     const hitService = useMemo(() => new HitService(), [])
     const { t } = useTranslation()
+    const title = useId()
     const [name, setName] = useState(pack.name)
     const { showError } = useContext()
 
     return (
-        <Modal show={show} onHide={onHide}>
+        <Modal aria-labelledby={title} show={show} onHide={onHide}>
             <Modal.Header closeButton closeLabel={t("cancel")}>
-                <Modal.Title>{t("editPack")}</Modal.Title>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("editPack")}
+                </Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <h2 className="h4">{t("editPack")}</h2>
                 <Form>
                     <Form.Group className="mb-2" controlId="formEditPack">
                         <Form.Label>{t("pack", { count: 1 })}</Form.Label>
@@ -181,6 +196,7 @@ export default function PacksModal({
     const [showCreatePackModal, setShowCreatePackModal] = useState(false)
     const selectAllPacks = useRef<HTMLInputElement | null>(null)
     const { t } = useTranslation()
+    const title = useId()
     const { user, showError } = useContext()
     const [showDeletePackModal, setShowDeletePackModal] = useImmer<boolean[]>(
         [],
@@ -209,8 +225,16 @@ export default function PacksModal({
     }, [allPacksSelected, packs.length, selectedPacks.length, show])
 
     return (
-        <Modal show={show} onHide={() => onHide(selectedPacks)}>
-            <Modal.Header closeButton closeLabel={t("close")} />
+        <Modal
+            aria-labelledby={title}
+            show={show}
+            onHide={() => onHide(selectedPacks)}
+        >
+            <Modal.Header closeButton closeLabel={t("close")}>
+                <Modal.Title as="h2" className="h4" id={title}>
+                    {t("pack", { count: 2 })}
+                </Modal.Title>
+            </Modal.Header>
             <Modal.Body>
                 {selected && user?.permissions.write_packs ? (
                     <>
