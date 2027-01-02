@@ -247,11 +247,14 @@ export default function Browser() {
                 EventManager.publish(Events.notification, {
                     toast: false,
                     interruptTts: true,
-                    text: t("showResults", {
-                        start: results.start,
-                        end: results.end,
-                        total: results.total,
-                    }),
+                    text:
+                        results.total === 0
+                            ? t("noHitsFound")
+                            : t("showResults", {
+                                  start: results.start,
+                                  end: results.end,
+                                  total: results.total,
+                              }),
                 } satisfies NotificationData)
                 setHitResults(results)
                 setShowPacksModal(
