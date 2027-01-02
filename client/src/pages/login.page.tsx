@@ -1,6 +1,6 @@
 import { Helmet } from "@dr.pogodin/react-helmet"
 import EventManager from "@lomray/event-manager"
-import { Fragment, useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import Button from "react-bootstrap/Button"
 import BsForm from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
@@ -176,7 +176,8 @@ export default function Login() {
                     } else {
                         submitted.current = true
 
-                        // the answer replaces the captcha, the focus must not disappear with it
+                        // The answer replaces the captcha, the focus must not disappear with
+                        // it. It cannot get back in before the answer is there.
                         if (widget.current?.contains(document.activeElement))
                             button.current?.focus()
                     }
@@ -203,8 +204,9 @@ export default function Login() {
                     />
                 </BsForm.Group>
                 {captcha !== null ? (
-                    // a new one for every answer, the widget itself doesn't take a key
-                    <Fragment key={captcha}>
+                    // A new one for every answer, the widget itself doesn't take a key. Nothing
+                    // in it takes the focus while the answer that replaces it is on its way.
+                    <div key={captcha} inert={submitting}>
                         <altcha-widget
                             ref={widget}
                             challengeurl="/api/altcha"
@@ -212,7 +214,7 @@ export default function Login() {
                             // starts solving right away
                             auto="onload"
                         />
-                    </Fragment>
+                    </div>
                 ) : null}
                 <Button
                     ref={button}
