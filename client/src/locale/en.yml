@@ -253,6 +253,7 @@ ownedBy: >-
 pack_one: Pack
 pack_other: Packs
 password: Password
+passwordMismatch: The passwords don't match.
 playHit: Play hit
 playOrStopHit: Play or stop hit
 playOrStopHitShortcut: Alt+Shift+H
@@ -269,6 +270,7 @@ publicGame: Public game
 publicGameShortcut: Alt+Shift+U
 randomPacksLabel: Select random packs
 register: Register
+registrationCaptchaPending: The captcha isn't solved yet. Your browser solves it automatically, which takes a moment. Press Register again after that. If that doesn't help, reload the page.
 registrationDisabled: This server doesn't accept registrations. You can play without an account.
 registrationSuccessful: You've been registered and logged in successfully.
 rememberHits: Remember hits across games?

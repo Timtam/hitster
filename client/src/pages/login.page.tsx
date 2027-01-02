@@ -5,6 +5,7 @@ import Button from "react-bootstrap/Button"
 import BsForm from "react-bootstrap/Form"
 import { useTranslation } from "react-i18next"
 import { Form, useActionData, useNavigation } from "react-router"
+import type { CaptchaWidget } from "../captcha"
 import Error from "../error"
 import { Events, NotificationData } from "../events"
 import FA from "../focus-anchor"
@@ -38,10 +39,6 @@ function getLoginRefusal(body: string): {
 
     return { retryAfter: null, captchaRequired: false }
 }
-
-/** the element of the captcha, which only knows its own functions once its code is loaded */
-type CaptchaWidget = HTMLElement &
-    Partial<Pick<AltchaWidgetMethods, "getState" | "verify">>
 
 export default function Login() {
     const response = useActionData() as LoginFailure | undefined

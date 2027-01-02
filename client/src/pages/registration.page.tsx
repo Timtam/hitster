@@ -6,6 +6,7 @@ import BsForm from "react-bootstrap/Form"
 import Spinner from "react-bootstrap/Spinner"
 import { useTranslation } from "react-i18next"
 import { Form, useActionData, useNavigation } from "react-router"
+import type { CaptchaWidget } from "../captcha"
 import { useContext } from "../context"
 import Error from "../error"
 import { Events, NotificationData } from "../events"
@@ -28,6 +29,24 @@ export default function Registration() {
     const [passwordRepetition, setPasswordRepetition] = useState("")
     const { t } = useTranslation()
     const [altchaVerified, setAltchaVerified] = useState(false)
+    // cannot register right now, but stays focusable
+    const waiting = submitting || !altchaVerified
+    // whether registering was tried with a field that is empty or wrong, which makes it say so
+    const [complain, setComplain] = useState(false)
+    // nothing is said about a repetition that is still being typed for the first time
+    const [leftRepetition, setLeftRepetition] = useState(false)
+    const usernameField = useRef<HTMLInputElement | null>(null)
+    const passwordField = useRef<HTMLInputElement | null>(null)
+    const repetitionField = useRef<HTMLInputElement | null>(null)
+    const widget = useRef<CaptchaWidget | null>(null)
+    const repetitionError =
+        complain && passwordRepetition === ""
+            ? t("requiredField")
+            : (complain || leftRepetition) &&
+                passwordRepetition !== "" &&
+                passwordRepetition !== password
+              ? t("passwordMismatch")
+              : undefined
     // unknown until the server answered
     const [available, setAvailable] = useState<boolean | null>(null)
 
@@ -122,15 +141,63 @@ export default function Registration() {
                     />
                     <Form
                         method="post"
+                        // The page checks the form itself. The browser would stop at the
+                        // checkbox of the captcha otherwise and move the focus there.
+                        noValidate
                         onSubmit={(e) => {
-                            if (submitting || submitted.current)
+                            if (submitting || submitted.current) {
                                 e.preventDefault()
-                            else submitted.current = true
+                                return
+                            }
+
+                            // what counts is what the fields hold, a password manager may
+                            // fill them in without telling the page
+                            const name =
+                                usernameField.current?.value ?? username
+                            const first =
+                                passwordField.current?.value ?? password
+                            const second =
+                                repetitionField.current?.value ??
+                                passwordRepetition
+                            // the first field that is empty or wrong gets the focus and says so
+                            const wrong =
+                                name.trim() === ""
+                                    ? usernameField
+                                    : first === ""
+                                      ? passwordField
+                                      : second !== first
+                                        ? repetitionField
+                                        : null
+
+                            if (wrong !== null) {
+                                e.preventDefault()
+                                setComplain(true)
+                                wrong.current?.focus()
+                            } else if (!altchaVerified) {
+                                e.preventDefault()
+
+                                // a captcha that isn't being solved gets another try
+                                const state = widget.current?.getState?.()
+
+                                if (
+                                    state !== undefined &&
+                                    state !== "verifying" &&
+                                    state !== "verified"
+                                )
+                                    void widget.current?.verify?.()
+
+                                // the button looks out of order, so say why it is
+                                EventManager.publish(Events.notification, {
+                                    text: t("registrationCaptchaPending"),
+                                    toast: false,
+                                } satisfies NotificationData)
+                            } else submitted.current = true
                         }}
                     >
                         <BsForm.Group controlId="basicFormUsername">
                             <BsForm.Label>{t("username")}</BsForm.Label>
                             <BsForm.Control
+                                ref={usernameField}
                                 type="text"
                                 name="username"
                                 required
@@ -139,10 +206,27 @@ export default function Registration() {
                                 autoCorrect="off"
                                 spellCheck={false}
                                 value={username}
+                                isInvalid={complain && username.trim() === ""}
+                                aria-invalid={
+                                    complain && username.trim() === ""
+                                }
+                                aria-describedby={
+                                    complain && username.trim() === ""
+                                        ? "basicFormUsername-error"
+                                        : undefined
+                                }
                                 onChange={(evt) =>
                                     setUsername(evt.target.value)
                                 }
                             />
+                            {complain && username.trim() === "" ? (
+                                <BsForm.Control.Feedback
+                                    type="invalid"
+                                    id="basicFormUsername-error"
+                                >
+                                    {t("requiredField")}
+                                </BsForm.Control.Feedback>
+                            ) : null}
                         </BsForm.Group>
                         <PasswordInput
                             id="formBasicPassword"
@@ -150,6 +234,12 @@ export default function Registration() {
                             label={t("password")}
                             autoComplete="new-password"
                             value={password}
+                            error={
+                                complain && password === ""
+                                    ? t("requiredField")
+                                    : undefined
+                            }
+                            inputRef={passwordField}
                             onChange={setPassword}
                         />
                         <PasswordInput
@@ -157,9 +247,13 @@ export default function Registration() {
                             label={t("repeatPassword")}
                             autoComplete="new-password"
                             value={passwordRepetition}
+                            error={repetitionError}
+                            inputRef={repetitionField}
                             onChange={setPasswordRepetition}
+                            onBlur={() => setLeftRepetition(true)}
                         />
                         <altcha-widget
+                            ref={widget}
                             challengeurl="/api/altcha"
                             name="altchaToken"
                             auto="onfocus"
@@ -167,15 +261,10 @@ export default function Registration() {
                         <Button
                             variant="primary"
                             type="submit"
-                            // not disabled while submitting, that would drop the focus
-                            className={submitting ? "disabled" : undefined}
-                            aria-disabled={submitting}
-                            disabled={
-                                !altchaVerified ||
-                                username.trim().length === 0 ||
-                                password.length === 0 ||
-                                password !== passwordRepetition
-                            }
+                            // Never disabled: that would drop the focus, and the button
+                            // would come and go in the order of the tab key.
+                            className={waiting ? "disabled" : undefined}
+                            aria-disabled={waiting}
                         >
                             {t("register")}
                         </Button>

@@ -257,6 +257,7 @@ ownedBy: >-
 pack_one: Pack
 pack_other: Packs
 password: Passwort
+passwordMismatch: Die Passwörter stimmen nicht überein.
 playHit: Hit abspielen
 playOrStopHit: Hit abspielen oder stoppen
 playOrStopHitShortcut: Alt+Umschalt+H
@@ -273,6 +274,7 @@ publicGame: Öffentliches Spiel
 publicGameShortcut: Alt+Umschalt+U
 randomPacksLabel: Wähle zufällige Packs aus
 register: Registrieren
+registrationCaptchaPending: Das Captcha ist noch nicht gelöst. Dein Browser löst es automatisch, das dauert einen Moment. Drücke danach erneut auf Registrieren. Falls das nicht hilft, lade die Seite neu.
 registrationDisabled: Auf diesem Server ist keine Registrierung möglich. Du kannst ohne Konto spielen.
 registrationSuccessful: Du wurdest erfolgreich registriert und angemeldet.
 rememberHits: Hits zwischen Spielen speichern?
