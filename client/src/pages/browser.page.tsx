@@ -797,12 +797,14 @@ export default function Browser() {
                     <Table responsive>
                         <thead>
                             <tr>
-                                <th>{t("title")}</th>
-                                <th>{t("artist")}</th>
-                                <th>{t("year")}</th>
-                                <th>{t("belongsTo")}</th>
-                                {canReadIssues ? <th>{t("issues")}</th> : null}
-                                <th>{t("pack", { count: 2 })}</th>
+                                <th scope="col">{t("title")}</th>
+                                <th scope="col">{t("artist")}</th>
+                                <th scope="col">{t("year")}</th>
+                                <th scope="col">{t("belongsTo")}</th>
+                                {canReadIssues ? (
+                                    <th scope="col">{t("issues")}</th>
+                                ) : null}
+                                <th scope="col">{t("pack", { count: 2 })}</th>
                             </tr>
                         </thead>
                         <tbody>

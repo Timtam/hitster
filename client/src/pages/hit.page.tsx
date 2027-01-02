@@ -527,12 +527,12 @@ export default function Hit() {
                     <Table responsive>
                         <thead>
                             <tr>
-                                <th>{t("type")}</th>
-                                <th>{t("message")}</th>
-                                <th>{t("createdAt")}</th>
-                                <th>{t("lastModified")}</th>
+                                <th scope="col">{t("type")}</th>
+                                <th scope="col">{t("message")}</th>
+                                <th scope="col">{t("createdAt")}</th>
+                                <th scope="col">{t("lastModified")}</th>
                                 {canDeleteIssues ? (
-                                    <th>{t("action")}</th>
+                                    <th scope="col">{t("action")}</th>
                                 ) : null}
                             </tr>
                         </thead>
