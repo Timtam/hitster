@@ -47,7 +47,7 @@ export default function Login() {
     const submitting = useNavigation().state !== "idle"
     // set right away, the state above only follows with the next rendering
     const submitted = useRef(false)
-    const repeatedAttempt = useRepeatedAttempt()
+    const [repeatedAttempt, attemptSent] = useRepeatedAttempt()
     const [username, setUsername] = useState("")
     const [password, setPassword] = useState("")
     const { t } = useTranslation()
@@ -194,7 +194,8 @@ export default function Login() {
                         if (e.key === "Enter" && e.repeat) e.preventDefault()
                     }}
                     onSubmit={(e) => {
-                        // the same for the repeats a screen reader hands on as key presses
+                        // The same for the repeats a screen reader hands on as key presses.
+                        // Asked first, so that every one of them counts.
                         if (repeatedAttempt()) {
                             e.preventDefault()
                             return
@@ -250,6 +251,8 @@ export default function Login() {
                             }
                         } else {
                             submitted.current = true
+                            // whatever its key still brings is no further login
+                            attemptSent()
 
                             // The answer replaces the captcha, the focus must not disappear with
                             // it. It cannot get back in before the answer is there.

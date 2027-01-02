@@ -49,17 +49,37 @@ export const useModalShown = (): boolean => {
 
 // A key that is held down sends a form again and again. Where the browser tells, the form can
 // refuse the repeats of the key. A screen reader passes every repeat on as a key press of its
-// own though, so only the time is left to go by: what follows the attempt before faster than
-// somebody could have changed anything is the same attempt. The first repeat of a key comes
-// later than that and counts as one more.
-export const useRepeatedAttempt = (): (() => boolean) => {
+// own though, so only the time is left to go by.
+//
+// The first function is asked once for every attempt and tells whether it is the one before
+// again. The second one is called by an attempt that sends the form.
+//
+// As long as nothing was sent, what follows the attempt before faster than somebody could have
+// changed anything is the same attempt. The first repeat of a key comes later than that and
+// counts as one more, which costs no more than hearing what is missing a second time.
+//
+// An attempt that sent the form is a request to the server, so its key has to be known for
+// as long as it is down: the first repeat of a key takes up to a second, every further one up
+// to 400 ms. Whatever comes in that close to it is the same attempt and sends nothing.
+export const useRepeatedAttempt = (): [() => boolean, () => void] => {
     const last = useRef(Number.NEGATIVE_INFINITY)
+    // up to when the key that sent the form counts as still being down
+    const held = useRef(Number.NEGATIVE_INFINITY)
 
-    return useCallback(() => {
-        const now = performance.now()
-        const repeated = now - last.current < 300
+    return [
+        useCallback(() => {
+            const now = performance.now()
+            const stillHeld = now < held.current
+            const repeated = stillHeld || now - last.current < 300
 
-        last.current = now
-        return repeated
-    }, [])
+            last.current = now
+            // the next repeat may take until then, however long the key is down already
+            if (stillHeld) held.current = Math.max(held.current, now + 500)
+
+            return repeated
+        }, []),
+        useCallback(() => {
+            held.current = performance.now() + 1200
+        }, []),
+    ]
 }

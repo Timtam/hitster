@@ -25,7 +25,7 @@ export default function Registration() {
     const submitting = useNavigation().state !== "idle"
     // set right away, the state above only follows with the next rendering
     const submitted = useRef(false)
-    const repeatedAttempt = useRepeatedAttempt()
+    const [repeatedAttempt, attemptSent] = useRepeatedAttempt()
     const [username, setUsername] = useState(user?.name ?? "")
     const [password, setPassword] = useState("")
     const [passwordRepetition, setPasswordRepetition] = useState("")
@@ -254,7 +254,11 @@ export default function Registration() {
                                         text: t("registrationCaptchaPending"),
                                         toast: false,
                                     } satisfies NotificationData)
-                                } else submitted.current = true
+                                } else {
+                                    submitted.current = true
+                                    // whatever its key still brings is no further registration
+                                    attemptSent()
+                                }
                             }}
                         >
                             <BsForm.Group controlId="basicFormUsername">
